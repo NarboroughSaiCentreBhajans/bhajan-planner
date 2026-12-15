@@ -445,7 +445,7 @@ function showTab(t) {
   S.tab = t;
   ['inbox', 'library', 'build', 'lists', 'singers', 'recordings', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
   if (t === 'recordings') { recLoad(); }
-  if (t === 'settings') { upLoad(); }
+  if (t === 'settings') { upLoad(); mbLoad(); }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
 }
@@ -1030,12 +1030,23 @@ function renderSettings() {
     '<p class="small muted">Give someone their own code so they can add past recordings on the upload page, and nothing else - no admin, lists, submissions or keys. A code is shown only once, when you create it. Revoke it to switch it off straight away.</p>' +
     '<div class="small">Upload page: <a href="' + UP_PAGE + '" target="_blank" rel="noopener">' + UP_PAGE + '</a><br>Short link: <a href="' + UP_SHORT + '" target="_blank" rel="noopener">' + UP_SHORT + '</a></div>' +
     '<div id="upBox"></div>' +
-    '<div class="row2">' + inp('Person\'s name', 'upName', '', 'maxlength="60" placeholder="e.g. Anita"') + '<div class="btns" style="align-self:end;margin:0 0 2px"><button class="btn primary" data-act="upAdd">Create code</button></div></div></div>';
-  renderUploaders();
+    '<div class="row2">' + inp('Person\'s name', 'upName', '', 'maxlength="60" placeholder="e.g. Anita"') + '<div class="btns" style="align-self:end;margin:0 0 2px"><button class="btn primary" data-act="upAdd">Create code</button></div></div></div>' +
+    '<div class="card"><h3 style="margin-top:0">Singers\' PINs (My bhajans)</h3>' +
+    '<p class="small muted">Singers who have set a PIN on the members\' &quot;My bhajans&quot; tab. If someone forgets their PIN, press Reset: it is removed (and their remembered phones are signed out) so they can choose a new one. You never see a PIN. A singer only sees rows where the list shows their full first name and surname exactly as they enter it (case, spaces, hyphens and apostrophes do not matter).</p>' +
+    '<div id="mbBox"></div></div>';
+  renderUploaders(); renderMembers();
 }
 var UP_PAGE = 'https://narboroughsaicentrebhajans.github.io/bhajan-planner/upload.html', UP_SHORT = 'https://is.gd/nrscrecordings';
 S.uploaders = null; S.upNew = null;
 function upLoad() { api('uploaderList', {}).then(function (r) { S.uploaders = r.uploaders || []; renderUploaders(); }).catch(function (e) { S.uploaders = S.uploaders || []; renderUploaders(); fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for uploader codes yet.') : e); }); }
+S.members = null;
+function mbLoad() { api('memberList', {}).then(function (r) { S.members = r.members || []; renderMembers(); }).catch(function (e) { S.members = S.members || []; renderMembers(); fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for My bhajans yet.') : e); }); }
+function renderMembers() {
+  var box = $('mbBox'); if (!box) { return; }
+  if (!S.members) { box.innerHTML = '<div class="muted small">Loading...</div>'; return; }
+  if (!S.members.length) { box.innerHTML = '<div class="muted small" style="margin:8px 0">Nobody has set a PIN yet.</div>'; return; }
+  box.innerHTML = S.members.map(function (m) { return '<div class="pick"><div><b>' + esc(m.name) + '</b><div class="muted small">Set ' + esc(m.created || '') + (m.last ? ' &middot; last signed in ' + esc(m.last) : '') + (m.devices ? ' &middot; ' + m.devices + ' remembered phone' + (m.devices > 1 ? 's' : '') : '') + '</div></div><button class="btn small danger" data-act="mbReset" data-key="' + esc(m.key) + '">Reset PIN</button></div>'; }).join('');
+}
 function renderUploaders() {
   var box = $('upBox'); if (!box) { return; }
   var h = '';
@@ -1421,6 +1432,11 @@ function fuUpload(file, call, prog) {
 function recUpload(file) { return fuUpload(file, function (a, p) { return api(a, p); }, recProg); }
 window.addEventListener('beforeunload', function (e) { if (S.recBusy) { e.preventDefault(); e.returnValue = ''; } });
 Object.assign(A, {
+  mbReset: function (d) {
+    var m = (S.members || []).filter(function (x) { return x.key === d.key; })[0];
+    if (!confirm('Reset the PIN for ' + (m ? m.name : 'this singer') + '? They will choose a new one next time they open My bhajans.')) { return; }
+    api('memberReset', { key: d.key }, 'Resetting...').then(function (r) { S.members = r.members || []; renderMembers(); toast('PIN reset.'); }).catch(fail);
+  },
   upAdd: function () {
     var name = $('upName').value.trim(); if (!name) { toast('Please type the person\'s name.', true); return; }
     api('uploaderCreate', { name: name }, 'Creating the code...').then(function (r) { S.uploaders = r.uploaders || []; S.upNew = { name: r.name, code: r.code }; $('upName').value = ''; renderUploaders(); }).catch(fail);
