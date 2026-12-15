@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narborough Road Sai Centre Bhajan Planner</title>
+<meta name="theme-color" content="#d9731a">
+<style>
+  :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--cream); color:var(--ink); line-height:1.4; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  header { text-align:center; padding: 18px 8px 8px; }
+  h1 { margin: 4px 0; font-size: 17px; letter-spacing: .2px; color: var(--saffron-dark); }
+  .sub { color: var(--muted); margin: 0 0 10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(120,80,20,.06); }
+  label { display:block; font-weight:600; margin: 14px 0 4px; }
+  .opt { font-weight:400; color:var(--muted); font-size: 13px; }
+  .hint { font-weight:400; color:var(--muted); font-size:13px; margin-top:2px; }
+  input, select, textarea { width:100%; font: inherit; font-size:16px; padding:11px 12px; border:1px solid #d8c5ab; border-radius:10px; background:#fff; color:var(--ink); }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--saffron); border-color: var(--saffron); }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; gap:0; } }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing:.06em; color: var(--saffron-dark); margin: 24px 0 0; border-top:1px solid var(--line); padding-top:14px; }
+  button { font: inherit; font-size:17px; font-weight:700; color:#fff; background:var(--saffron); border:0; border-radius:12px; padding:14px 18px; width:100%; margin-top:20px; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .link { background:none; color:var(--saffron-dark); text-decoration:underline; width:auto; padding:6px; font-size:14px; font-weight:500; margin-top:8px; }
+  .err { background:#fde8e6; color:#9b2118; border-radius:10px; padding:10px 12px; margin-top:14px; display:none; }
+  .thanks { text-align:center; padding: 30px 10px; display:none; }
+  .thanks .big { font-size: 46px; }
+  .thanks h2 { border:0; margin:6px 0; font-size:22px; text-transform:none; letter-spacing:0; }
+  .privacy { text-align:center; color:var(--muted); font-size:13px; margin-top:14px; }
+  .hp { position:absolute; left:-9999px; height:0; overflow:hidden; }
+  .rec { background:#fffaf2; border:1px dashed #d8c5ab; border-radius:12px; padding:12px; margin-top:10px; }
+  .recbtn { width:100%; margin-top:6px; background:var(--saffron-dark); font-size:16px; padding:12px; }
+  .recbtn.stop { background:#b3261e; }
+  .timer { font-variant-numeric: tabular-nums; font-weight:700; }
+  .recrow { display:flex; gap:8px; }
+  .recrow .recbtn { flex:1; }
+  .recbtn.small { margin-top:0; padding:10px; font-size:15px; }
+  .recbtn.ghost { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron-dark); }
+  .live { display:flex; align-items:center; gap:8px; font-size:18px; margin:4px 0; }
+  .dot { width:12px; height:12px; border-radius:50%; background:#b3261e; animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  audio { width:100%; margin-top:4px; }
+  .recmsg { color:#8a5a00; background:#fff3dc; border-radius:10px; padding:8px 10px; margin-top:8px; display:none; font-size:14px; }
+  input[type=file] { padding:9px; background:#fff; }
+  .prog { margin-top:10px; text-align:center; color:var(--saffron-dark); font-weight:600; display:none; }
+  .sendplain { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron-dark); margin-top:10px; display:none; }
+  .tabs { display:flex; gap:6px; margin:6px 0 12px; }
+  .tabs button { flex:1; margin:0; padding:10px 6px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:10px; }
+  .tabs button.on { background:var(--saffron); color:#fff; }
+  .lylist .it { display:block; width:100%; text-align:left; background:#fff; color:var(--ink); border:0; border-bottom:1px solid var(--line); border-radius:0; margin:0; padding:12px 4px; font-weight:600; font-size:16px; cursor:pointer; }
+  .lylist .it small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
+  .readbar { display:flex; justify-content:space-between; align-items:center; }
+  .sz { width:auto; margin:0 0 0 6px; padding:6px 12px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:8px; }
+  .rtitle { border:0; padding:0; margin:8px 0 2px; text-transform:none; letter-spacing:0; font-size:22px; color:var(--saffron-dark); }
+  .rmeta { color:var(--muted); font-size:14px; margin-bottom:10px; }
+  .lyrics { white-space:pre-wrap; font-size:22px; line-height:1.6; margin:10px 0; word-wrap:break-word; }
+  .lyrics.meaning { font-size:17px; color:#4a3b2c; }
+  .wk { border-top:2px solid var(--line); margin-top:18px; padding-top:6px; }
+  .wk:first-child { border-top:0; margin-top:0; }
+  .wk .n { color:var(--saffron-dark); font-weight:700; }
+  .empty { text-align:center; color:var(--muted); padding:26px 8px; }
+  .empty .big { font-size:40px; }
+  .results { border:1px solid var(--line); border-radius:10px; margin-top:6px; max-height:340px; overflow:auto; background:#fff; }
+  .results .res { display:block; width:100%; text-align:left; background:#fff; color:var(--ink); border:0; border-bottom:1px solid var(--line); border-radius:0; margin:0; padding:10px 12px; font-size:16px; font-weight:600; cursor:pointer; }
+  .results .res:last-child { border-bottom:0; }
+  .results .res small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
+  .results .res i { font-weight:400; color:#5b4a3a; font-size:14px; display:block; }
+  .results .none { padding:12px; color:var(--muted); }
+  .picked { background:#f3faf3; border:1px solid #b9dcbc; border-radius:12px; padding:12px; margin-top:6px; }
+  .pk-title { font-weight:700; font-size:18px; color:var(--saffron-dark); }
+  .pk-meta { color:var(--muted); font-size:14px; margin:2px 0 6px; }
+  .slot { border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:14px; background:#fffdf9; }
+  .slothead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .slotname { font-weight:800; color:var(--saffron-dark); font-size:17px; }
+  .slottag { font-size:12px; border-radius:10px; padding:1px 8px; background:#eee; color:#555; }
+  .slottag.req { background:#fff0d6; color:#8a5a00; }
+  .vh { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; clip:rect(0 0 0 0); }
+  label.filebtn { display:block; box-sizing:border-box; width:100%; text-align:center; cursor:pointer; position:relative; margin-top:8px; color:#fff; text-transform:none; letter-spacing:0; border-radius:12px; font-weight:700; font-size:16px; padding:13px 12px; }
+  label.filebtn.ghost { color:var(--saffron-dark); }
+  .rmslot { margin-left:auto; margin-top:0; }
+  .count { margin-top:8px; font-weight:700; color:var(--saffron-dark); }
+  .count.full { color:#2e7d32; }
+  .addmore { background:#fff; color:var(--saffron-dark); border:1px dashed var(--saffron); margin-top:14px; }
+  details.more { margin-top:12px; }
+  details.more summary { cursor:pointer; color:var(--saffron-dark); font-weight:600; font-size:15px; }
+  .pk-lines { white-space:pre-wrap; font-size:16px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Narborough Road Sai Centre Bhajan Planner</h1>
+    <p class="sub">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for this week, or read the lyrics.</p>
+  </header>
+
+  <div class="tabs">
+    <button type="button" data-v="Submit" class="on">&#9997;&#65039; Submit</button>
+    <button type="button" data-v="Lyrics">&#128214; Lyrics</button>
+    <button type="button" data-v="Week">&#128367;&#65039; This week</button>
+  </div>
+
+  <div id="viewSubmit">
+  <div class="card" id="formCard">
+    <form id="f" autocomplete="off" novalidate>
+      <label for="name">Your name</label>
+      <input id="name" name="name" type="text" autocomplete="name" maxlength="100" required>
+
+      <h2>Please pick 3 bhajans for this week</h2>
+      <div class="hint">Choose your 1st, 2nd and 3rd choice. All three are needed, and you can add more if you like.</div>
+      <div class="count" id="count" role="status"></div>
+      <div id="slots"></div>
+      <button type="button" class="addmore" id="addMore">+ Add another bhajan (optional)</button>
+
+      <div class="hp" aria-hidden="true"><label>Website<input id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+      <div class="err" id="err" role="alert"></div>
+      <div class="prog" id="prog"></div>
+      <button type="submit" id="send">Send my bhajans</button>
+      <button type="button" class="sendplain" id="sendPlain">Send without the recordings</button>
+    </form>
+    <p class="privacy">&#x1F512; Your choices (and any recordings) go privately to the coordinator. Nobody else can see or hear it.</p>
+  </div>
+
+  <div class="card thanks" id="thanks">
+    <div class="big">&#x1F64F;</div>
+    <h2>Thank you!</h2>
+    <p id="thanksMsg">Your bhajans have been sent to the coordinator.</p><p>Sai Ram.</p>
+    <p class="hint" id="thanksNote"></p>
+    <button type="button" id="again">Send another set</button>
+    <button type="button" class="link" id="forget">This isn't me - clear my saved name</button>
+  </div>
+  </div>
+
+<div id="viewLyrics" style="display:none">
+    <div class="card">
+      <div id="lyListWrap">
+        <input id="lySearch" type="search" placeholder="Search by title, first line or deity..." autocomplete="off">
+        <div id="lyList" class="lylist"></div>
+      </div>
+      <div id="lyReader" style="display:none">
+        <div class="readbar">
+          <button type="button" class="link" id="lyBack">&larr; All bhajans</button>
+          <span><button type="button" class="sz" id="szDown" aria-label="Smaller text">A-</button><button type="button" class="sz" id="szUp" aria-label="Larger text">A+</button></span>
+        </div>
+        <h2 class="rtitle" id="lyTitle"></h2>
+        <div class="rmeta" id="lyMeta"></div>
+        <div class="lyrics" id="lyText"></div>
+        <div id="lyMeaningWrap" style="display:none"><h3>Meaning</h3><div class="lyrics meaning" id="lyMeaning"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewWeek" style="display:none">
+    <div class="card" id="weekCard">
+      <div class="muted" id="weekMsg">Loading...</div>
+      <div id="weekBody" style="display:none">
+        <h2 class="rtitle" id="weekTitle"></h2>
+        <div class="rmeta" id="weekDate"></div>
+        <div class="readbar"><span></span><span><button type="button" class="sz" id="wszDown" aria-label="Smaller text">A-</button><button type="button" class="sz" id="wszUp" aria-label="Larger text">A+</button></span></div>
+        <div id="weekItems"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var LS_KEY = 'bhajanSubmitter';
+  var MAX_BYTES = 20 * 1024 * 1024, SMALL = 3 * 1024 * 1024;
+  var f = document.getElementById('f');
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt !== undefined) { e.textContent = txt; } return e; }
+
+  // ----- remember only this person's own name, on their own phone -----
+  function loadMe() { try { var me = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); if (me.name) { $('name').value = me.name; } } catch (e) { /* storage not available: fine */ } }
+  function saveMe() { try { localStorage.setItem(LS_KEY, JSON.stringify({ name: $('name').value.trim() })); } catch (e) { /* ignore */ } }
+  function showErr(msg) { var e = $('err'); e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
+
+  // ----- talking to the server -----
+  // The page lives on GitHub Pages and talks to the Google web app with plain fetch() POSTs. The body is sent as text/plain so the
+  // browser needs no CORS "preflight"; Google answers with a redirect that fetch follows, and the reply is JSON.
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyfEQzO4XhQ1TghgSs2DTZvbVa5BWqk6loSX5IqLiRbJuXGVIXXdavoQt9jRbbSHhq0/exec';
+  function call(name, args) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var tm = ctl ? setTimeout(function () { ctl.abort(); }, 120000) : null;
+    return fetch(API_URL, {
+      method: 'POST', redirect: 'follow', credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, args: args || [] }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (res) {
+      if (tm) { clearTimeout(tm); }
+      if (!res.ok) { throw new Error('Failed'); }
+      return res.text();
+    }, function () { if (tm) { clearTimeout(tm); } throw new Error('connection problem'); })
+    .then(function (txt) {
+      var r; try { r = JSON.parse(txt); } catch (e) { throw new Error('Failed'); }
+      if (r && r.ok) { return r; }
+      throw new Error((r && r.error) || 'Failed');
+    });
+  }
+
+  // ----- the library index: title, first line, deity, language only (loaded once, searched on the phone) -----
+  var lib = null, libLoading = false, libWaiters = [];
+  function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  function loadIndex(cb) {
+    if (lib) { if (cb) { cb(); } return; }
+    if (cb) { libWaiters.push(cb); }
+    if (libLoading) { return; }
+    libLoading = true;
+    call('publicIndex', []).then(function (r) {
+      lib = (r.items || []).map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; });
+      libLoading = false; var w = libWaiters; libWaiters = []; w.forEach(function (fn) { fn(); });
+    }, function () { libLoading = false; var w = libWaiters; libWaiters = []; w.forEach(function (fn) { fn(true); }); });
+  }
+  function search(q, limit) {
+    var toks = strip(q).split(' ').filter(Boolean);
+    if (!toks.length) { return []; }
+    var out = [];
+    for (var i = 0; i < lib.length; i++) {
+      var b = lib[i], ok = true, score = 3;
+      for (var j = 0; j < toks.length; j++) { if (b.nall.indexOf(toks[j]) < 0) { ok = false; break; } }
+      if (!ok) { continue; }
+      var full = toks.join(' ');
+      if (b.nt.indexOf(full) === 0) { score = 0; } else if (b.nt.indexOf(' ' + full) >= 0) { score = 1; } else if (b.nt.indexOf(full) >= 0) { score = 2; }
+      out.push([score, i]);
+    }
+    out.sort(function (a, c) { return a[0] - c[0] || a[1] - c[1]; });
+    return { total: out.length, items: out.slice(0, limit).map(function (x) { return lib[x[1]]; }) };
+  }
+
+  // ----- slots: 3 required choices (1st, 2nd, 3rd) plus optional extras -----
+  var MIN_SLOTS = 3, MAX_SLOTS = 6, ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+  var slots = [];
+  function mb(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function btn(cls, txt) { var b = el('button', cls, txt); b.type = 'button'; return b; }
+  function show1(e, on) { e.style.display = on ? 'block' : 'none'; }
+
+  // ----- in-page recording helpers -----
+  var MAX_REC_MS = 15 * 60 * 1000, activeRec = null;
+  function micSupported() {
+    return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function' && typeof window.MediaRecorder === 'function' && window.isSecureContext !== false);
+  }
+  function pickMime() {   // audio/webm on Chrome/Firefox/Android, audio/mp4 on iPhone Safari
+    var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+    if (typeof MediaRecorder.isTypeSupported !== 'function') { return ''; }
+    for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) { return c[i]; } } catch (e) { /* next */ } }
+    return '';
+  }
+  function baseMime(t) {   // "audio/webm;codecs=opus" -> "audio/webm"; a video type from the recorder is sent as audio
+    t = String(t || '').toLowerCase().split(';')[0].trim();
+    if (t === 'video/webm') { return 'audio/webm'; }
+    if (t === 'video/mp4') { return 'audio/mp4'; }
+    return t;
+  }
+  function extFor(t) { return t === 'audio/mp4' ? 'm4a' : t === 'audio/ogg' ? 'ogg' : t === 'audio/webm' ? 'webm' : 'audio'; }
+
+  function makeSlot() {
+    var s = { chosen: null, audio: { blob: null, mime: '', name: '', url: '' }, mr: null, stream: null, chunks: [], timer: null, t0: 0 };
+    var root = el('div', 'slot'); s.root = root;
+    var head = el('div', 'slothead');
+    s.nameEl = el('span', 'slotname'); s.tagEl = el('span', 'slottag'); s.rm = btn('link rmslot', 'Remove');
+    head.appendChild(s.nameEl); head.appendChild(s.tagEl); head.appendChild(s.rm); root.appendChild(head);
+
+    // search
+    var pickBox = el('div');
+    var q = el('input'); q.type = 'search'; q.placeholder = 'Search by title, first line or deity...'; q.autocomplete = 'off';
+    q.setAttribute('role', 'combobox'); q.setAttribute('aria-expanded', 'false');
+    var results = el('div', 'results'); results.style.display = 'none'; results.setAttribute('role', 'listbox');
+    var hint = el('div', 'hint', "Start typing - we'll find it in our library.");
+    var cant = btn('link', "Can't find it? Type the title yourself");
+    pickBox.appendChild(q); pickBox.appendChild(results); pickBox.appendChild(hint); pickBox.appendChild(cant); root.appendChild(pickBox);
+    // chosen card
+    var card = el('div', 'picked'); card.style.display = 'none';
+    var pkT = el('div', 'pk-title'), pkM = el('div', 'pk-meta'), pkL = el('div', 'pk-lines'), pkC = btn('link', 'Not this one? Change');
+    card.appendChild(pkT); card.appendChild(pkM); card.appendChild(pkL); card.appendChild(pkC); root.appendChild(card);
+    // typed title
+    var custom = el('div'); custom.style.display = 'none';
+    var ct = el('input'); ct.type = 'text'; ct.maxLength = 200; ct.placeholder = 'Bhajan title';
+    var cf = el('input'); cf.type = 'text'; cf.maxLength = 200; cf.placeholder = 'First line (optional)'; cf.style.marginTop = '8px';
+    var back = btn('link', '\u2190 Back to search');
+    custom.appendChild(ct); custom.appendChild(cf); custom.appendChild(el('div', 'hint', "We'll fill in the rest when we review it.")); custom.appendChild(back); root.appendChild(custom);
+    s.q = q; s.ct = ct;
+
+    // optional recording + note. "Record a voice note" records on this page with the microphone (the phone asks permission).
+    // If the microphone can't be used, a file input with "capture" opens the phone's own recorder instead.
+    var det = el('details', 'more'); det.appendChild(el('summary', '', 'Add a recording or a note for this bhajan (optional)'));
+    var rec = el('div', 'rec');
+    var ACCEPT = 'audio/*,.m4a,.aac,.mp3,.wav,.webm,.ogg,.opus,.amr,.3gp,.flac';
+    function pickBtn(cls, txt, capture) {
+      var lab = el('label', cls); lab.appendChild(document.createTextNode(txt));
+      var inp = el('input', 'vh'); inp.type = 'file'; inp.accept = ACCEPT; if (capture) { inp.setAttribute('capture', ''); }
+      lab.appendChild(inp); return { lab: lab, inp: inp };
+    }
+    var idle = el('div');
+    var micBtn = btn('recbtn filebtn', '\uD83C\uDF99 Record a voice note');
+    var capPick = pickBtn('recbtn filebtn', '\uD83C\uDF99 Record with your phone\u2019s recorder', true);
+    var choosePick = pickBtn('recbtn filebtn ghost', 'Choose an existing recording', false);
+    var micOk = micSupported();
+    micBtn.style.display = micOk ? 'block' : 'none'; capPick.lab.style.display = micOk ? 'none' : 'block';
+    idle.appendChild(micBtn); idle.appendChild(capPick.lab); idle.appendChild(choosePick.lab);
+    idle.appendChild(el('div', 'hint', 'Tap "Record a voice note" and allow the microphone when your phone asks. (Audio up to 20 MB. Only the coordinator can ever hear it.)'));
+    var live = el('div'); live.style.display = 'none';
+    var liveRow = el('div', 'live'); liveRow.appendChild(el('span', 'dot')); liveRow.appendChild(document.createTextNode('Recording... '));
+    var timerEl = el('span', 'timer', '0:00'); liveRow.appendChild(timerEl);
+    var stopB = btn('recbtn stop', '\u25A0 Stop');
+    live.appendChild(liveRow); live.appendChild(stopB);
+    var done = el('div'); done.style.display = 'none';
+    var au = el('audio'); au.controls = true; au.preload = 'metadata';
+    var info = el('div', 'hint'); var rerecB = btn('recbtn small', '\u21BB Re-record'); var remB = btn('recbtn small ghost', 'Remove');
+    rerecB.style.marginTop = '8px'; remB.style.marginTop = '8px';
+    var doneRow = el('div', 'recrow'); doneRow.appendChild(rerecB); doneRow.appendChild(remB);
+    done.appendChild(au); done.appendChild(info); done.appendChild(doneRow);
+    var msg = el('div', 'recmsg'); msg.setAttribute('role', 'status');
+    rec.appendChild(idle); rec.appendChild(live); rec.appendChild(done); rec.appendChild(msg);
+    det.appendChild(rec);
+    var nl = el('label', '', 'A note about this bhajan '); nl.appendChild(el('span', 'opt', '(optional)'));
+    var notes = el('textarea'); notes.maxLength = 1000; notes.style.minHeight = '60px'; nl.appendChild(notes); det.appendChild(nl);
+    root.appendChild(det); s.notes = notes; s.det = det;
+
+    // --- search behaviour ---
+    function hideRes() { results.style.display = 'none'; q.setAttribute('aria-expanded', 'false'); }
+    function renderRes() {
+      if (!strip(q.value)) { hideRes(); hint.style.display = 'block'; return; }
+      hint.style.display = 'none'; results.textContent = ''; results.style.display = 'block'; q.setAttribute('aria-expanded', 'true');
+      if (!lib) { results.appendChild(el('div', 'none', 'Loading the library...')); return; }
+      var r = search(q.value, 20);
+      if (!r.items.length) { results.appendChild(el('div', 'none', "No match yet. Try fewer words, or use \"Can't find it?\" below.")); return; }
+      r.items.forEach(function (b) {
+        var bt = el('button', 'res', b.title); bt.type = 'button'; bt.setAttribute('role', 'option');
+        if (b.first && strip(b.first) !== strip(b.title)) { bt.appendChild(el('i', '', b.first)); }
+        var meta = [b.deity, b.language].filter(Boolean).join(' \u00B7 '); if (meta) { bt.appendChild(el('small', '', meta)); }
+        bt.addEventListener('click', function () { choose(b); });
+        results.appendChild(bt);
+      });
+      if (r.total > r.items.length) { results.appendChild(el('div', 'none', 'Showing 20 of ' + r.total + '. Type more to narrow it down.')); }
+    }
+    q.addEventListener('input', renderRes);
+    q.addEventListener('focus', function () { loadIndex(function () { if (q.value) { renderRes(); } }); });
+    function choose(b) {
+      s.chosen = b; hideRes(); pickBox.style.display = 'none'; custom.style.display = 'none'; card.style.display = 'block';
+      pkT.textContent = b.title; pkM.textContent = [b.deity, b.language].filter(Boolean).join(' \u00B7 '); pkL.textContent = b.first || '';
+      call('publicPreview', [b.id]).then(function (r) { if (s.chosen && s.chosen.id === b.id) { pkL.textContent = (r.first || []).join('\n') + (r.first && r.first.length >= 4 ? '\n...' : ''); } }, function () { /* keep first line */ });
+      updateCount();
+    }
+    pkC.addEventListener('click', function () { s.chosen = null; card.style.display = 'none'; pickBox.style.display = 'block'; q.value = ''; hint.style.display = 'block'; q.focus(); updateCount(); });
+    cant.addEventListener('click', function () { s.chosen = null; hideRes(); pickBox.style.display = 'none'; custom.style.display = 'block'; ct.value = q.value; ct.focus(); updateCount(); });
+    back.addEventListener('click', function () { custom.style.display = 'none'; pickBox.style.display = 'block'; q.focus(); updateCount(); });
+    ct.addEventListener('input', updateCount);
+
+    // --- recording behaviour ---
+    function showRec(w) { idle.style.display = w === 'idle' ? 'block' : 'none'; live.style.display = w === 'rec' ? 'block' : 'none'; done.style.display = w === 'done' ? 'block' : 'none'; }
+    function rmsg(t) { msg.textContent = t || ''; msg.style.display = t ? 'block' : 'none'; }
+    function clearAudio() {
+      if (s.audio.url) { try { URL.revokeObjectURL(s.audio.url); } catch (e) { /* ignore */ } }
+      s.audio = { blob: null, mime: '', name: '', url: '' }; au.removeAttribute('src'); try { au.load(); } catch (e) { /* ignore */ }
+      capPick.inp.value = ''; choosePick.inp.value = ''; showRec('idle');
+    }
+    function setAudio(blob, mime, name) {
+      if (s.audio.url) { try { URL.revokeObjectURL(s.audio.url); } catch (e) { /* ignore */ } }
+      s.audio = { blob: blob, mime: mime, name: name, url: URL.createObjectURL(blob) };
+      au.src = s.audio.url; info.textContent = mb(blob.size) + ' \u00B7 ' + name; showRec('done');
+    }
+    function useFallback(why) {   // the microphone can't be used here: offer the phone's own recorder instead
+      micBtn.style.display = 'none'; capPick.lab.style.display = 'block'; showRec('idle'); rmsg(why);
+    }
+    function releaseMic() {
+      if (s.timer) { clearInterval(s.timer); s.timer = null; }
+      if (s.stream) { try { s.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } s.stream = null; }
+    }
+    function fmtT(ms) { var t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+    function startRec() {
+      rmsg('');
+      if (activeRec && activeRec !== s) { activeRec.stopRec(); }
+      if (!micSupported()) { useFallback("Recording on the page isn't available in this browser, so we'll use your phone's recorder instead."); return; }
+      micBtn.disabled = true;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        micBtn.disabled = false;
+        var mt = pickMime(), mr;
+        try { mr = mt ? new MediaRecorder(stream, { mimeType: mt }) : new MediaRecorder(stream); }
+        catch (e) { try { mr = new MediaRecorder(stream); } catch (e2) { stream.getTracks().forEach(function (t) { t.stop(); }); useFallback("Recording on the page isn't available here, so we'll use your phone's recorder instead."); return; } }
+        s.stream = stream; s.mr = mr; s.chunks = []; s.stopped = false;
+        mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) { s.chunks.push(ev.data); } };
+        mr.onerror = function () { s.chunks = []; releaseMic(); activeRec = null; showRec('idle'); rmsg('Recording stopped unexpectedly. Please try again.'); };
+        mr.onstop = function () {
+          var type = baseMime(mr.mimeType || mt || (s.chunks[0] && s.chunks[0].type) || '');
+          releaseMic(); if (activeRec === s) { activeRec = null; }
+          var blob = new Blob(s.chunks, { type: type || 'audio/webm' }); s.chunks = []; s.mr = null;
+          if (s.discard) { s.discard = false; return; }
+          if (!blob.size) { showRec('idle'); rmsg('Nothing was recorded. Please try again.'); return; }
+          if (blob.size > MAX_BYTES) { showRec('idle'); rmsg('That recording is too large (max 20 MB). Please record a shorter one.'); return; }
+          var ext = extFor(blob.type);
+          setAudio(blob, blob.type, 'voice-note.' + ext);
+        };
+        try { mr.start(1000); } catch (e) { releaseMic(); useFallback("Recording on the page isn't available here, so we'll use your phone's recorder instead."); return; }
+        activeRec = s; s.t0 = Date.now(); timerEl.textContent = '0:00'; showRec('rec');
+        s.timer = setInterval(function () {
+          var el0 = Date.now() - s.t0; timerEl.textContent = fmtT(el0);
+          if (el0 >= MAX_REC_MS) { s.stopRec(); rmsg('Recording stopped at ' + fmtT(MAX_REC_MS) + ' (the longest we allow).'); }
+        }, 250);
+      }, function (err) {
+        micBtn.disabled = false;
+        var n = err && err.name;
+        if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') {
+          useFallback("The microphone is blocked for this page. You can allow it in your browser settings and try again, or use your phone's recorder below.");
+        } else if (n === 'NotFoundError' || n === 'DevicesNotFoundError') {
+          useFallback("No microphone was found, so we'll use your phone's recorder instead (or choose an existing recording).");
+        } else {
+          useFallback("The microphone couldn't be started, so we'll use your phone's recorder instead.");
+        }
+      });
+    }
+    s.stopRec = function () { if (s.mr && s.mr.state !== 'inactive') { try { s.mr.stop(); } catch (e) { releaseMic(); showRec('idle'); } } else { releaseMic(); } };
+    function onFile() {
+      rmsg('');
+      var inp = this, fl2 = inp.files && inp.files[0]; if (!fl2) { return; }
+      var mime = (fl2.type || '').toLowerCase(), ext = (/\.([a-z0-9]+)$/i.exec(fl2.name) || [])[1] || '';
+      var byExt = { m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', amr: 'audio/amr', '3gp': 'audio/3gpp', flac: 'audio/flac', mp4: 'audio/mp4' };
+      if (!/^audio\//.test(mime) && !/^video\/(mp4|webm|3gpp|quicktime)$/.test(mime)) { mime = byExt[ext.toLowerCase()] || ''; }
+      if (/^video\//.test(mime)) { mime = byExt[ext.toLowerCase()] || (mime === 'video/webm' ? 'audio/webm' : 'audio/mp4'); }
+      if (!mime) { rmsg('Please choose an audio file (for example .m4a, .mp3, .wav).'); inp.value = ''; return; }
+      if (fl2.size > MAX_BYTES) { rmsg('That recording is too large (max 20 MB). Please record a shorter one.'); inp.value = ''; return; }
+      setAudio(fl2, mime, fl2.name || 'recording');
+    }
+    capPick.inp.addEventListener('change', onFile); choosePick.inp.addEventListener('change', onFile);
+    micBtn.addEventListener('click', startRec);
+    stopB.addEventListener('click', function () { s.stopRec(); });
+    rerecB.addEventListener('click', function () { clearAudio(); if (micSupported() && micBtn.style.display !== 'none') { startRec(); } });
+    remB.addEventListener('click', function () { clearAudio(); rmsg(''); });
+    s.dispose = function () { if (s.mr && s.mr.state !== 'inactive') { s.discard = true; try { s.mr.stop(); } catch (e) { /* ignore */ } } releaseMic(); if (activeRec === s) { activeRec = null; } clearAudio(); };
+    // the pick for this slot, or null when nothing is chosen yet
+    s.collect = function () {
+      var p = null;
+      if (s.chosen) { p = { bhajanId: s.chosen.id }; }
+      else if (custom.style.display !== 'none' && ct.value.trim()) { p = { title: ct.value, firstLine: cf.value }; }
+      if (p) { p.notes = notes.value; }
+      return p;
+    };
+    s.rm.addEventListener('click', function () { removeSlot(s); });
+    return s;
+  }
+  function addSlot() {
+    if (slots.length >= MAX_SLOTS) { return; }
+    var s = makeSlot(); slots.push(s); $('slots').appendChild(s.root); renumber(); return s;
+  }
+  function removeSlot(s) {
+    var i = slots.indexOf(s); if (i < MIN_SLOTS) { return; }
+    s.dispose(); slots.splice(i, 1); $('slots').removeChild(s.root); renumber();
+  }
+  function renumber() {
+    slots.forEach(function (s, i) {
+      s.nameEl.textContent = ORD[i] + ' choice'; s.tagEl.textContent = i < MIN_SLOTS ? 'required' : 'optional';
+      s.tagEl.className = 'slottag' + (i < MIN_SLOTS ? ' req' : ''); s.rm.style.display = i < MIN_SLOTS ? 'none' : 'inline-block';
+    });
+    $('addMore').style.display = slots.length < MAX_SLOTS ? 'block' : 'none';
+    updateCount();
+  }
+  function updateCount() {
+    var n = 0; for (var i = 0; i < Math.min(MIN_SLOTS, slots.length); i++) { if (slots[i].collect()) { n++; } }
+    if ($('err').style.display === 'block') { showErr(''); }
+    var c = $('count'); c.textContent = n >= MIN_SLOTS ? '\u2705 You have chosen your 3 bhajans.' : n + ' of 3 chosen';
+    c.className = 'count' + (n >= MIN_SLOTS ? ' full' : '');
+  }
+  function resetSlots() { slots.forEach(function (s) { s.dispose(); }); slots = []; $('slots').textContent = ''; for (var i = 0; i < MIN_SLOTS; i++) { addSlot(); } }
+  $('addMore').addEventListener('click', function () { var s = addSlot(); if (s) { s.q.focus(); } });
+
+  // ----- uploading recordings -----
+  function toB64(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+      fr.onerror = function () { reject(new Error('Could not read the recording')); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function progress(txt) { var p = $('prog'); p.textContent = txt || ''; p.style.display = txt ? 'block' : 'none'; }
+  function uploadAudio(s, label) {
+    var blob = s.audio.blob, meta = { mime: s.audio.mime, size: blob.size, name: s.audio.name };
+    if (blob.size <= SMALL) {
+      progress('Uploading your ' + label + ' recording...');
+      return toB64(blob).then(function (b) { return call('uploadSmall', [meta, b]); }).then(function (r) { return r.token; });
+    }
+    return call('uploadBegin', [meta]).then(function (begin) {
+      var chunk = begin.chunk || 1048576, pos = 0;
+      function next() {
+        progress('Uploading your ' + label + ' recording... ' + Math.round(pos * 100 / blob.size) + '%');
+        return toB64(blob.slice(pos, pos + chunk)).then(function (b) { return call('uploadChunk', [begin.uploadId, b]); }).then(function (r) {
+          pos = Math.min(pos + chunk, blob.size);
+          return r.done ? r.token : next();
+        });
+      }
+      return next();
+    });
+  }
+
+  // ----- sending -----
+  function busy(on) { var b = $('send'); b.disabled = on; b.textContent = on ? 'Sending...' : 'Send my bhajans'; $('sendPlain').style.display = 'none'; }
+  function finish(r) {
+    busy(false); progress('');
+    if (r && r.ok) {
+      saveMe();
+      $('thanksMsg').textContent = 'Your ' + (r.count || 3) + ' bhajans have been sent to the coordinator.';
+      $('thanksNote').textContent = r.recordingDropped ? "(A recording couldn't be attached, but the bhajans themselves were sent.)" : '';
+      $('formCard').style.display = 'none'; $('thanks').style.display = 'block'; window.scrollTo(0, 0);
+    } else { showErr((r && r.error) || 'Sorry, that did not send. Please try again.'); }
+  }
+  function sendNow(data) {
+    call('submitBhajan', [data]).then(finish, function (e) { busy(false); progress(''); showErr((e && e.message && e.message !== 'Failed' && e.message !== 'connection problem') ? e.message : 'Sorry, that did not send. Please check your connection and try again.'); });
+  }
+  function submit(skipAudio) {
+    showErr('');
+    var name = $('name').value.trim();
+    if (!name) { showErr('Please enter your name.'); $('name').focus(); return; }
+    var picks = [], seen = {};
+    for (var i = 0; i < slots.length; i++) {
+      var p = slots[i].collect();
+      if (!p) {
+        showErr(i < MIN_SLOTS ? 'Please choose a bhajan for your ' + ORD[i] + ' choice. We need 3 bhajans.' : 'Please choose a bhajan for your ' + ORD[i] + ' choice, or tap Remove on it.');
+        slots[i].root.scrollIntoView({ behavior: 'smooth', block: 'center' }); slots[i].q.focus(); return;
+      }
+      var k = p.bhajanId ? 'id:' + p.bhajanId : 't:' + strip(p.title);
+      if (seen[k]) { showErr('You have chosen the same bhajan twice (your ' + ORD[seen[k] - 1] + ' and ' + ORD[i] + ' choice). Please pick different bhajans.'); return; }
+      seen[k] = i + 1; picks.push(p);
+    }
+    var data = { name: name, picks: picks, website: $('website').value };
+    busy(true);
+    var chain = Promise.resolve();
+    if (!skipAudio) {
+      slots.forEach(function (s, i) {
+        if (s.audio.blob) { chain = chain.then(function () { return uploadAudio(s, ORD[i] + ' choice'); }).then(function (t) { picks[i].recordingToken = t; }); }
+      });
+    }
+    chain.then(function () { progress(''); sendNow(data); }, function (e) {
+      busy(false); progress('');
+      showErr("A recording couldn't be uploaded (" + (e.message || 'error') + '). You can try again, or send your bhajans without the recordings.');
+      $('sendPlain').style.display = 'block';
+    });
+  }
+  f.addEventListener('submit', function (ev) { ev.preventDefault(); submit(false); });
+  $('sendPlain').addEventListener('click', function () { submit(true); });
+
+  $('again').addEventListener('click', function () {
+    var keep = $('name').value;
+    f.reset(); resetSlots(); showErr('');
+    $('name').value = keep;
+    $('thanks').style.display = 'none'; $('formCard').style.display = 'block';
+  });
+  $('forget').addEventListener('click', function () {
+    try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+    f.reset(); resetSlots();
+    $('thanks').style.display = 'none'; $('formCard').style.display = 'block';
+  });
+
+  // ----- public, read-only views: Lyrics and This week (title, deity, language, lyrics, meaning only) -----
+  var size = 22;
+  function applySize() { Array.prototype.forEach.call(document.querySelectorAll('.lyrics:not(.meaning)'), function (e) { e.style.fontSize = size + 'px'; }); }
+  function bumpSize(d) { size = Math.max(16, Math.min(40, size + d)); applySize(); }
+  ['szUp', 'wszUp'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(2); }); });
+  ['szDown', 'wszDown'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(-2); }); });
+
+  function setView(v) {
+    ['Submit', 'Lyrics', 'Week'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+    if (v === 'Lyrics') { renderLyList(); }
+    if (v === 'Week') { loadWeek(); }
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
+
+  function emptyMsg(parent, big, msg) { parent.textContent = ''; var d = el('div', 'empty'); d.appendChild(el('div', 'big', big)); d.appendChild(el('div', '', msg)); parent.appendChild(d); }
+  function renderLyList() {
+    var box = $('lyList');
+    if (!lib) { box.textContent = 'Loading...'; loadIndex(function (err) { if (err) { box.textContent = "Sorry, the lyrics couldn't be loaded. Please try again."; } else { renderLyList(); } }); return; }
+    var q = $('lySearch').value; box.textContent = '';
+    if (!lib.length) { emptyMsg(box, '\uD83D\uDCD6', 'No bhajans have been added yet.'); return; }
+    var items, total;
+    if (strip(q)) { var r = search(q, 40); items = r.items; total = r.total; } else { items = lib.slice(0, 40); total = lib.length; }
+    if (!items.length) { emptyMsg(box, '\uD83D\uDD0D', 'No bhajans match your search.'); return; }
+    items.forEach(function (b) {
+      var btn = el('button', 'it', b.title); btn.type = 'button';
+      var meta = [b.deity, b.language].filter(Boolean).join(' \u00B7 ') + (b.hasLyrics ? '' : ((b.deity || b.language) ? ' \u00B7 ' : '') + 'lyrics coming soon');
+      if (meta) { btn.appendChild(el('small', '', meta)); }
+      btn.addEventListener('click', function () { openLyric(b.id); });
+      box.appendChild(btn);
+    });
+    if (total > items.length) { box.appendChild(el('div', 'empty', (strip(q) ? 'Showing ' + items.length + ' of ' + total + '. ' : lib.length + ' bhajans in the library. ') + 'Type in the box above to find a bhajan.')); }
+  }
+  $('lySearch').addEventListener('input', renderLyList);
+  function openLyric(id) {
+    $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block';
+    $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
+    call('publicBhajan', [id]).then(function (r) {
+      $('lyTitle').textContent = r.title;
+      $('lyMeta').textContent = [r.deity, r.language].filter(Boolean).join(' \u00B7 ');
+      $('lyText').textContent = r.lyrics || 'The lyrics for this bhajan have not been added yet.';
+      if (r.meaning) { $('lyMeaning').textContent = r.meaning; $('lyMeaningWrap').style.display = 'block'; }
+      applySize(); window.scrollTo(0, 0);
+    }, function () { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; });
+  }
+  $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
+
+  function loadWeek() {
+    $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...';
+    call('publicThisWeek', []).then(function (r) {
+      if (r.off || !r.shared) { emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', "This week's bhajans haven't been shared yet. Please check back soon."); return; }
+      $('weekMsg').style.display = 'none'; $('weekBody').style.display = 'block';
+      $('weekTitle').textContent = r.name || "This week's bhajans";
+      $('weekDate').textContent = r.niceDate || '';
+      var box = $('weekItems'); box.textContent = '';
+      r.items.forEach(function (it, i) {
+        var d = el('div', 'wk');
+        var h = el('h2', 'rtitle'); h.appendChild(el('span', 'n', (i + 1) + '. ')); h.appendChild(document.createTextNode(it.title)); d.appendChild(h);
+        var meta = [it.deity, it.language].filter(Boolean).join(' \u00B7 '); if (meta) { d.appendChild(el('div', 'rmeta', meta)); }
+        d.appendChild(el('div', 'lyrics', it.lyrics || ''));
+        if (it.meaning) { d.appendChild(el('h3', '', 'Meaning')); d.appendChild(el('div', 'lyrics meaning', it.meaning)); }
+        box.appendChild(d);
+      });
+      applySize();
+    }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
+  }
+
+  loadMe();
+  resetSlots();
+  loadIndex();   // start fetching the library index in the background
+})();
+</script>
+</body>
+</html>
