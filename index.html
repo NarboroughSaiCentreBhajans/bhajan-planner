@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" href="library.json" as="fetch" crossorigin="anonymous">
 <style>
   .emblem { display:block; margin:0 auto 8px; height:60px; width:auto; }
   :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; }
@@ -1026,8 +1027,8 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
   loadMe();
   resetSlots();
-  // the library comes from this phone's saved copy or library.json; it is read just after the first paint (or the moment the search box is used), and the form never waits for it
-  if (window.requestIdleCallback) { requestIdleCallback(function () { loadIndex(); }, { timeout: 1200 }); } else { setTimeout(function () { loadIndex(); }, 150); }
+  // the library comes from this phone's saved copy or library.json; it is read straight after the first paint (or the moment the search box is used), and the form never waits for it
+  setTimeout(function () { loadIndex(); }, 0);
 })();
 </script>
 </body>

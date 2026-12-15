@@ -24,7 +24,8 @@ def from_public():
     out, off = {}, 0
     while True:
         r = call('publicLyricsBulk', [off, 400])
-        if not r.get('ok'): sys.exit('publicLyricsBulk not available: ' + str(r.get('error')))
+        if not r.get('ok'):
+            print('publicLyricsBulk is not available on the server yet (' + str(r.get('error')) + '); lyrics/ left as it is'); sys.exit(0)
         for i, l, m in r['items']: out[i] = [l or '', m or '']
         if r.get('next') is None: break
         off = r['next']

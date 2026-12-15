@@ -260,7 +260,7 @@ Sharanam Ganesha</pre></details>
 <script>
 (function () {
 'use strict';
-var S = { pass: '', data: null, bh: {}, singerBy: {}, sk: {}, draft: null, tab: 'inbox', pickMode: 'search', sugg: [], libLimit: 60, imp: null, ctx: null, printList: null, printLyrics: false };
+var S = { texts: {}, pass: '', data: null, bh: {}, singerBy: {}, sk: {}, draft: null, tab: 'inbox', pickMode: 'search', sugg: [], libLimit: 60, imp: null, ctx: null, printList: null, printLyrics: false };
 
 // ---------- helpers ----------
 function $(id) { return document.getElementById(id); }
@@ -365,9 +365,10 @@ function post(args) {
   }, function () { if (tm) { clearTimeout(tm); } throw new Error('Could not reach the server. Please check your connection.'); })
   .then(function (txt) { try { return JSON.parse(txt); } catch (e) { throw new Error('The server sent an unexpected reply. Please try again.'); } });
 }
+function withLight(pl) { pl = pl || {}; if (typeof pl !== 'object' || Array.isArray(pl)) { return pl; } var c = {}; Object.keys(pl).forEach(function (k) { c[k] = pl[k]; }); c.light = 1; return c; }   // asks for the light load (no lyrics/meanings in the bhajan list)
 function api(action, payload, busyMsg) {
   if (busyMsg) { busy(busyMsg); }
-  return post([S.pass, action, payload || {}]).then(function (r) {
+  return post([S.pass, action, withLight(payload)]).then(function (r) {
     unbusy();
     if (r && r.ok) { return r.data; }
     if (r && r.auth) { signOut(r.error); }
@@ -400,7 +401,7 @@ function signOutQuiet(msg) { S.pass = ''; $('app').hidden = true; $('login').hid
 
 // ---------- data ----------
 function setData(all) {
-  S.data = all;
+  S.data = all; S.texts = {};
   S.bh = {}; all.bhajans.forEach(function (b) { S.bh[b.id] = b; });
   S.singerBy = {}; all.singers.forEach(function (s) { S.singerBy[norm(s.name)] = s; });
   S.sk = {}; all.singerKeys.forEach(function (k) { S.sk[k.singerId + '|' + k.bhajanId] = k; });
@@ -581,7 +582,7 @@ function renderLibrary() {
     if (dd && kn(b.deity) !== kn(dd)) { return false; }
     if (lg && kn(b.language) !== kn(lg)) { return false; }
     if (sh && kn(b.refGents) !== sh && kn(b.refLadies) !== sh) { return false; }
-    if (nl && b.lyrics) { return false; }
+    if (nl && hasLy(b)) { return false; }
     if (spd === 'none' ? !!b.tempo : (spd && b.tempo !== spd)) { return false; }
     return true;
   });
@@ -591,13 +592,13 @@ function renderLibrary() {
     if (sort === 'most') { return b.timesSung - a.timesSung || a.title.localeCompare(b.title); }
     return a.title.localeCompare(b.title);
   });
-  var total = S.data.bhajans.length, noL = S.data.bhajans.filter(function (b) { return !b.lyrics; }).length;
+  var total = S.data.bhajans.length, noL = S.data.bhajans.filter(function (b) { return !hasLy(b); }).length;
   $('libCount').textContent = '(' + arr.length + ' of ' + total + (noL ? ', ' + noL + ' without lyrics' : '') + ')';
   if (!arr.length) { $('libList').innerHTML = '<div class="card muted">' + (total ? 'No bhajans match.' : 'The library is empty. Approve submissions, use + Add bhajan, or the Import tab.') + '</div>'; return; }
   var shown = arr.slice(0, S.libLimit);
   $('libList').innerHTML = shown.map(function (b) {
     var meta = [b.deity, b.language].filter(Boolean).join(' · ');
-    return '<div class="card"><div class="bar"><b>' + esc(b.title) + '</b>' + (b.lyrics ? '' : '<span class="badge a">no lyrics</span>') + (b.recordingId ? '<span class="badge n">&#127911; recording</span>' : '') + '</div>' +
+    return '<div class="card"><div class="bar"><b>' + esc(b.title) + '</b>' + (hasLy(b) ? '' : '<span class="badge a">no lyrics</span>') + (b.recordingId ? '<span class="badge n">&#127911; recording</span>' : '') + '</div>' +
       (meta ? '<div class="muted small">' + esc(meta) + '</div>' : '') +
       '<div class="small">Ref gents <b>' + esc(b.refGents || '-') + '</b> · Ref ladies <b>' + esc(b.refLadies || '-') + '</b></div>' +
       '<div style="margin-top:4px">' + speedSel(b) + ' ' + lastBadge(b) + ' <span class="muted small">sung ' + b.timesSung + ' time' + (b.timesSung === 1 ? '' : 's') + '</span></div>' +
@@ -688,7 +689,7 @@ function itemHtml(it, i) {
   var b = S.bh[it.bhajanId];
   var meta = b ? [b.deity, b.language].filter(Boolean).join(' · ') : '(not in library)';
   return '<div class="item"><div class="item-top"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="ititle">' + esc(it.title) + '</div>' +
-    '<div class="muted small">' + esc(meta) + ' ' + (b ? speedSel(b) + ' ' + lastBadge(b) : '') + (b && !b.lyrics ? ' <span class="badge a">no lyrics</span>' : '') + '</div></div>' +
+    '<div class="muted small">' + esc(meta) + ' ' + (b ? speedSel(b) + ' ' + lastBadge(b) : '') + (b && !hasLy(b) ? ' <span class="badge a">no lyrics</span>' : '') + '</div></div>' +
     '<div class="mv"><button class="btn small ghost" data-act="up" data-i="' + i + '" aria-label="Move up">&#9650;</button><button class="btn small ghost" data-act="down" data-i="' + i + '" aria-label="Move down">&#9660;</button><button class="btn small danger" data-act="remove" data-i="' + i + '" aria-label="Remove">&#10005;</button></div></div>' +
     '<div class="row2"><label>Lead singer<input list="singerList2" data-f="singer" data-i="' + i + '" value="' + esc(it.singer) + '" placeholder="Choose or type a name"></label>' +
     '<label>Shruthi' + pitchSel('data-f="shruthi" data-i="' + i + '"', it.shruthi) + '</label></div>' +
@@ -775,7 +776,7 @@ function inDraft(id) { return S.draft.items.some(function (x) { return x.bhajanI
 function pickRow(b) {
   var added = inDraft(b.id);
   return '<div class="pick"><div class="grow"><b>' + esc(b.title) + '</b><div class="muted small">' + esc([b.deity, b.language].filter(Boolean).join(' · ')) +
-    ' · Ref G <b>' + esc(b.refGents || '-') + '</b> / L <b>' + esc(b.refLadies || '-') + '</b></div><div>' + speedSel(b) + ' ' + lastBadge(b) + (b.lyrics ? '' : ' <span class="badge a">no lyrics</span>') + '</div></div>' +
+    ' · Ref G <b>' + esc(b.refGents || '-') + '</b> / L <b>' + esc(b.refLadies || '-') + '</b></div><div>' + speedSel(b) + ' ' + lastBadge(b) + (hasLy(b) ? '' : ' <span class="badge a">no lyrics</span>') + '</div></div>' +
     '<button class="btn small ' + (added ? 'ghost' : 'primary') + '" data-act="addToDraft" data-id="' + esc(b.id) + '">' + (added ? 'Added +' : 'Add') + '</button></div>';
 }
 function renderPicker() {
@@ -790,7 +791,7 @@ function suggest() {
     if (inDraft(b.id)) { return false; }
     if (dd && kn(b.deity) !== kn(dd)) { return false; }
     if (lg && kn(b.language) !== kn(lg)) { return false; }
-    if (needL && !b.lyrics) { return false; }
+    if (needL && !hasLy(b)) { return false; }
     if (weeks && b.lastSung) { var n = daysAgo(b.lastSung); if (n !== null && n < weeks * 7) { return false; } }
     return true;
   });
@@ -809,7 +810,7 @@ function saveList() {
   if (!d.date) { toast('Choose a date first.', true); return; }
   if (!d.items.length) { toast('Add at least one bhajan.', true); return; }
   var makeSlides = $('dSlides').checked;
-  var noLyr = d.items.filter(function (it) { var b = S.bh[it.bhajanId]; return b && !b.lyrics; }).length;
+  var noLyr = d.items.filter(function (it) { var b = S.bh[it.bhajanId]; return b && !hasLy(b); }).length;
   if (makeSlides && noLyr && !confirm(noLyr + ' bhajan(s) have no lyrics yet, so their slides will show only the title. Save anyway?')) { return; }
   api('saveList', { list: { id: d.id, date: d.date, name: d.name, notes: d.notes, items: stripItems(d).concat(swamiItem(d)) }, makeSlides: makeSlides },
     makeSlides ? 'Saving the list and making the slides... this can take up to 30 seconds.' : 'Saving...').then(function (res) {
@@ -854,16 +855,30 @@ function copyText(text) {
   };
   if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
 }
+// The light load sends bhajans without their lyrics/meaning (hasLyrics says if there are any); the text is fetched when it is needed (editing a bhajan, printing with lyrics).
+function hasLy(b) { return b.lyrics !== undefined ? !!b.lyrics : !!b.hasLyrics; }
+function lazyText() { return !!(S.data && S.data.features && S.data.features.lazyText); }
+function lyOf(b, id) { return b.lyrics !== undefined ? b.lyrics : (S.texts[id] || ''); }
 function printHtml(l, withLyrics) {
   var rows = plainItems(l).map(function (it, i) {
     var b = S.bh[it.bhajanId] || {};
     return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(it.title) + '</b>' + (it.notes ? '<br><i>' + esc(it.notes) + '</i>' : '') +
-      (withLyrics && b.lyrics ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(b.lyrics) + '</div>' : '') + '</td><td>' + esc(b.deity || '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
+      (withLyrics && lyOf(b, it.bhajanId) ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(lyOf(b, it.bhajanId)) + '</div>' : '') + '</td><td>' + esc(b.deity || '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
   }).join('') + (function () { var sw = swamiOf(l); return sw ? '<tr><td>★</td><td colspan="4"><b>' + esc(sw.title) + '</b> <i>(Swami\'s bhajan, end of session)</i></td></tr>' : ''; })();
   return '<div class="printable"><h1>' + esc(l.name || 'Bhajan list') + '</h1><div>' + esc(fmtD(l.date)) + '</div>' + (l.notes ? '<div><i>' + esc(l.notes) + '</i></div>' : '') +
     '<table class="pl"><tr><th>#</th><th>Bhajan</th><th>Deity</th><th>Lead singer</th><th>Shruthi</th></tr>' + rows + '</table></div>';
 }
 function openPrint(l, withLyrics) {
+  if (withLyrics && lazyText()) {
+    var need = plainItems(l).map(function (it) { return it.bhajanId; }).filter(function (id) { return id && S.bh[id] && S.bh[id].lyrics === undefined && S.texts[id] === undefined; });
+    if (need.length) {
+      api('getBhajanTexts', { ids: need }, 'Loading lyrics...').then(function (r) {
+        need.forEach(function (id) { S.texts[id] = (r.texts && r.texts[id]) || ''; });
+        openPrint(l, withLyrics);
+      }).catch(fail);
+      return;
+    }
+  }
   S.printList = l; S.printLyrics = !!withLyrics;
   openModal('<div class="noprint btns" style="margin-bottom:10px"><button class="btn primary" data-act="doPrint">Print</button><button class="btn" data-act="togglePrintLyrics">' + (withLyrics ? 'Hide lyrics' : 'Include lyrics') + '</button><button class="btn ghost" data-act="closeModal">Close</button></div>' + printHtml(l, withLyrics));
 }
@@ -1060,7 +1075,14 @@ var A = {
   delSub: function (d) { if (confirm('Delete this submission for good?')) { api('deleteSubmission', { id: d.id }).then(apply).catch(fail); } },
 
   addBhajan: function () { openBhajan({}, { mode: 'new' }); },
-  editBhajan: function (d) { var b = S.bh[d.id]; if (b) { openBhajan(b, { mode: 'edit', id: b.id }); } },
+  editBhajan: function (d) {
+    var b = S.bh[d.id]; if (!b) { return; }
+    if (b.lyrics === undefined && lazyText()) {   // the lyrics and meaning are loaded just for this bhajan, then the form opens
+      api('getBhajanText', { id: b.id }, 'Loading...').then(function (r) { b.lyrics = r.text.lyrics; b.meaning = r.text.meaning; openBhajan(b, { mode: 'edit', id: b.id }); }).catch(fail);
+      return;
+    }
+    openBhajan(b, { mode: 'edit', id: b.id });
+  },
   doSaveBhajan: function (force) {
     var b = readBhajanExtras(readBhajanForm());
     if (!b.title.trim()) { toast('Title is required.', true); return; }
