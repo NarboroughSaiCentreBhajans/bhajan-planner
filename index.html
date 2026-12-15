@@ -94,7 +94,7 @@
 <div class="wrap">
   <header>
     <h1>Narborough Road Sai Centre Bhajan Planner</h1>
-    <p class="sub" id="intro">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for this Thursday, or read the lyrics.</p>
+    <p class="sub" id="intro">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for an upcoming Thursday, or read the lyrics.</p>
   </header>
 
   <div class="tabs">
@@ -112,7 +112,10 @@
       <input id="lname" type="text" autocomplete="family-name" maxlength="50" required>
       <input id="name" name="name" type="hidden">
 
-      <h2 id="formHead">Please pick 3 bhajans for this Thursday</h2>
+      <label for="thursday">Which Thursday?</label>
+      <select id="thursday" required></select>
+
+      <h2 id="formHead">Please pick 3 bhajans for your Thursday</h2>
       <div class="hint">Choose your 1st, 2nd and 3rd choice. All three are needed, and you can add more if you like.</div>
       <div class="count" id="count" role="status"></div>
       <div id="slots"></div>
@@ -177,22 +180,48 @@
   var f = document.getElementById('f');
   function $(id) { return document.getElementById(id); }
 
-  // ----- the centre meets on Thursdays: show THIS Thursday (today if it is Thursday, otherwise the next one; London time) -----
+  // ----- the centre meets on Thursdays. Members can send for any of the next 4 bhajan Thursdays (London time), picked from a dropdown. -----
+  // A special date (MM-DD -> label) is added as an extra option when it falls within the next 5 weeks and is not a Thursday. The server has the same list and re-checks the date.
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  function thursdayNice() {
-    var y, mo, d;
+  var SPECIAL_DATES = { '12-31': "New Year's Eve bhajans (Limbach Maa Hall)" };
+  var sentFor = '';
+  function londonParts() {
     try {
       var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-      y = +p.year; mo = +p.month; d = +p.day;
-    } catch (e) { var n = new Date(); y = n.getFullYear(); mo = n.getMonth() + 1; d = n.getDate(); }
-    var t = Date.UTC(y, mo - 1, d), th = new Date(t + ((4 - new Date(t).getUTCDay() + 7) % 7) * 86400000);
-    return DAYS[th.getUTCDay()] + ' ' + th.getUTCDate() + ' ' + MONTHS[th.getUTCMonth()] + ' ' + th.getUTCFullYear();
+      if (p.year && p.month && p.day) { return [+p.year, +p.month, +p.day]; }
+    } catch (e) { /* fall through */ }
+    var n = new Date(); return [n.getFullYear(), n.getMonth() + 1, n.getDate()];
   }
+  function p2(x) { return (x < 10 ? '0' : '') + x; }
+  function dateOptions() {
+    var lp = londonParts(), DAY = 86400000, t0 = Date.UTC(lp[0], lp[1] - 1, lp[2]), out = [], i;
+    var first = t0 + ((4 - new Date(t0).getUTCDay() + 7) % 7) * DAY;
+    for (i = 0; i < 4; i++) { out.push(first + i * 7 * DAY); }
+    [lp[0], lp[0] + 1].forEach(function (yy) {
+      Object.keys(SPECIAL_DATES).forEach(function (k) {
+        var mm = +k.slice(0, 2), dd = +k.slice(3), t = Date.UTC(yy, mm - 1, dd);
+        if (new Date(t).getUTCMonth() === mm - 1 && t >= t0 && t <= t0 + 35 * DAY && new Date(t).getUTCDay() !== 4 && out.indexOf(t) < 0) { out.push(t); }
+      });
+    });
+    out.sort(function (a, b) { return a - b; });
+    return out.map(function (t) {
+      var d = new Date(t), key = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()), sp = SPECIAL_DATES[key.slice(5)];
+      return { value: key, label: DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (sp ? ' \u2013 ' + sp : '') };
+    });
+  }
+  function thursdayNice() { return dateOptions()[0].label; }
+  function chosenLabel() { var s = $('thursday'), o = s.options[s.selectedIndex]; return o ? o.textContent : thursdayNice(); }
   function applyThursday() {
-    var tn = thursdayNice();
-    $('intro').textContent = 'Om Sri Sai Ram \uD83D\uDE4F Please choose 3 bhajans for ' + tn + ', or read the lyrics.';
-    $('formHead').textContent = 'Please pick 3 bhajans for ' + tn;
+    var opts = dateOptions(), sel = $('thursday'), cur = sel.value;
+    var same = sel.options.length === opts.length && opts.every(function (o, i) { return sel.options[i].value === o.value; });
+    if (!same) {
+      sel.textContent = '';
+      opts.forEach(function (o) { var op = el('option', '', o.label); op.value = o.value; sel.appendChild(op); });
+      sel.value = opts.some(function (o) { return o.value === cur; }) ? cur : opts[0].value;   // keep the choice if it is still offered, else the coming Thursday
+    }
+    $('intro').textContent = 'Om Sri Sai Ram \uD83D\uDE4F Please choose 3 bhajans for an upcoming Thursday, or read the lyrics.';
+    $('formHead').textContent = 'Please pick 3 bhajans for ' + chosenLabel();
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt !== undefined) { e.textContent = txt; } return e; }
 
@@ -524,7 +553,7 @@
     busy(false); progress('');
     if (r && r.ok) {
       saveMe();
-      $('thanksMsg').textContent = 'Your ' + (r.count || 3) + ' bhajans for ' + thursdayNice() + ' have been sent to the coordinator.';
+      $('thanksMsg').textContent = 'Your ' + (r.count || 3) + ' bhajans for ' + (sentFor || chosenLabel()) + ' have been sent to the coordinator.';
       $('thanksNote').textContent = r.recordingDropped ? "(A recording couldn't be attached, but the bhajans themselves were sent.)" : '';
       $('formCard').style.display = 'none'; $('thanks').style.display = 'block'; window.scrollTo(0, 0);
     } else { showErr((r && r.error) || 'Sorry, that did not send. Please try again.'); }
@@ -550,7 +579,9 @@
       if (seen[k]) { showErr('You have chosen the same bhajan twice (your ' + ORD[seen[k] - 1] + ' and ' + ORD[i] + ' choice). Please pick different bhajans.'); return; }
       seen[k] = i + 1; picks.push(p);
     }
-    var data = { name: name, picks: picks, website: $('website').value };
+    if (!$('thursday').value) { showErr('Please choose which Thursday your bhajans are for.'); $('thursday').focus(); return; }
+    sentFor = chosenLabel();
+    var data = { name: name, picks: picks, thursday: $('thursday').value, website: $('website').value };
     busy(true);
     var chain = Promise.resolve();
     if (!skipAudio) {
@@ -568,9 +599,9 @@
   $('sendPlain').addEventListener('click', function () { submit(true); });
 
   $('again').addEventListener('click', function () {
-    var keep = $('name').value, keepF = $('fname').value, keepL = $('lname').value;
+    var keep = $('name').value, keepF = $('fname').value, keepL = $('lname').value, keepT = $('thursday').value;
     f.reset(); resetSlots(); showErr('');
-    $('name').value = keep; $('fname').value = keepF; $('lname').value = keepL;
+    $('name').value = keep; $('fname').value = keepF; $('lname').value = keepL; $('thursday').value = keepT; sentFor = ''; applyThursday();
     $('thanks').style.display = 'none'; $('formCard').style.display = 'block';
   });
   $('forget').addEventListener('click', function () {
@@ -647,6 +678,7 @@
     }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
   }
 
+  $('thursday').addEventListener('change', applyThursday);
   applyThursday();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
   loadMe();

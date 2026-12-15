@@ -82,6 +82,7 @@
     .modal, .modal-box { position:static !important; overflow:visible !important; background:#fff !important; padding:0 !important; margin:0 !important; }
     .noprint { display:none !important; }
   }
+  .wkhead { margin:16px 2px 4px; color:var(--saffron-dark); font-size:16px; }
 </style>
 </head>
 <body>
@@ -143,6 +144,7 @@
           <label>Session name (optional)<input id="dName" placeholder="e.g. Thursday Bhajans"></label>
         </div>
         <label>Notes (optional)<input id="dNotes"></label>
+        <div id="dSubs" class="small" style="margin-top:8px"></div>
       </div>
       <h3>List <span class="muted small" id="itemCount"></span></h3>
       <div id="itemsBox"></div>
@@ -502,10 +504,20 @@ function renderInbox() {
   });
   function lastTs(g) { var m = ''; g.items.forEach(function (x) { if (x.timestamp > m) { m = x.timestamp; } }); return m; }
   groups.forEach(function (g) { g.items.sort(function (a, b) { return a.timestamp < b.timestamp ? -1 : (a.timestamp > b.timestamp ? 1 : (a.choice || 0) - (b.choice || 0)); }); });
-  groups.sort(function (a, b) { var la = lastTs(a), lb = lastTs(b); return la < lb ? 1 : (la > lb ? -1 : 0); });
+  // soonest Thursday first: upcoming dates in date order, then past dates (latest first), then rows with no date; within a date, the most recent person first
+  var tdy = londonYMD();
+  function wkRank(g) { return !g.week ? 2 : (g.week >= tdy ? 0 : 1); }
+  groups.sort(function (a, b) {
+    var ra = wkRank(a), rb = wkRank(b);
+    if (ra !== rb) { return ra - rb; }
+    if (a.week !== b.week) { return ra === 1 ? (a.week < b.week ? 1 : -1) : (a.week < b.week ? -1 : 1); }
+    var la = lastTs(a), lb = lastTs(b); return la < lb ? 1 : (la > lb ? -1 : 0);
+  });
+  var lastWk = null;
   $('inboxList').innerHTML = groups.map(function (g) {
     var pend = g.items.filter(function (x) { return x.status === 'Pending'; }).length;
-    return '<div class="grp"><div class="grphead"><b>' + esc(g.name) + '</b> <span class="muted">&middot; for ' + esc(g.week ? fmtThu(g.week) : '?') + ' &middot; ' + g.items.length + ' bhajan' + (g.items.length === 1 ? '' : 's') + (pend ? ', ' + pend + ' waiting' : '') + '</span></div>' + g.items.map(cardOf).join('') + '</div>';
+    var wkHead = ''; if (g.week !== lastWk) { lastWk = g.week; wkHead = '<div class="wkhead"><b>' + esc(g.week ? fmtThu(g.week) : 'No date') + '</b></div>'; }
+    return wkHead + '<div class="grp"><div class="grphead"><b>' + esc(g.name) + '</b> <span class="muted">&middot; for ' + esc(g.week ? fmtThu(g.week) : '?') + ' &middot; ' + g.items.length + ' bhajan' + (g.items.length === 1 ? '' : 's') + (pend ? ', ' + pend + ' waiting' : '') + '</span></div>' + g.items.map(cardOf).join('') + '</div>';
   }).join('');
 }
 function findDup(title, exceptId) {
@@ -592,7 +604,8 @@ function thursdayStr() {
   function p2(x) { return (x < 10 ? '0' : '') + x; }
   return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
 }
-function fmtThu(s) { return fmtD(s).replace(',', ''); }
+var SPECIAL_DATES = { '12-31': "New Year's Eve bhajans (Limbach Maa Hall)" };   // MM-DD -> label (the server and members' page have the same list)
+function fmtThu(s) { var t = fmtD(s).replace(',', ''), sp = SPECIAL_DATES[String(s || '').slice(5)]; return t + (sp ? ' \u2013 ' + sp : ''); }
 function newDraft() { return { id: '', date: thursdayStr(), name: '', notes: '', items: [], slidesUrl: '', slidesId: '' }; }
 function saveDraftLocal() { try { localStorage.setItem('bhajanDraft', JSON.stringify(S.draft)); } catch (e) { /* ignore */ } }
 function loadDraftLocal() {
@@ -641,9 +654,25 @@ function slidesLinksHtml(id, url, sid) {
     '<a class="btn small" href="https://docs.google.com/presentation/d/' + esc(sid) + '/export/pptx" target="_blank" rel="noopener">Download PowerPoint</a> ' +
     '<button class="btn small" data-act="regen" data-id="' + esc(id) + '">Regenerate slides</button>';
 }
+function renderDateSubs() {
+  var box = $('dSubs'); if (!box || !S.draft || !S.data) { return; }
+  var date = S.draft.date, by = {}, order = [], n = 0;
+  (S.data.submissions || []).forEach(function (x) {
+    if (x.status !== 'Pending' || !date || x.week !== date) { return; }
+    var k = norm(x.name); if (!by[k]) { by[k] = { name: x.name, items: [] }; order.push(k); }
+    by[k].items.push(x); n++;
+  });
+  if (!date) { box.innerHTML = ''; return; }
+  if (!n) { box.innerHTML = '<span class="muted">No member submissions are waiting for <b>' + esc(fmtThu(date)) + '</b>.</span>'; return; }
+  box.innerHTML = '<div class="recbox"><b>Waiting for ' + esc(fmtThu(date)) + '</b> <span class="muted">(' + n + ' bhajan' + (n === 1 ? '' : 's') + ' from ' + order.length + ' member' + (order.length === 1 ? '' : 's') + ')</span>' +
+    order.map(function (k) {
+      var its = by[k].items.slice().sort(function (a, b) { return (a.choice || 0) - (b.choice || 0); });
+      return '<div class="small"><b>' + esc(by[k].name) + '</b>: ' + its.map(function (x) { return (x.choice ? x.choice + '. ' : '') + esc(x.title); }).join(' &middot; ') + '</div>';
+    }).join('') + '<div style="margin-top:6px"><button class="btn small" data-act="tab" data-t="inbox">Open the inbox to review them</button></div></div>';
+}
 function renderBuilder() {
   var d = S.draft; if (!d) { return; }
-  $('dDate').value = d.date; $('dName').value = d.name; $('dNotes').value = d.notes;
+  $('dDate').value = d.date; $('dName').value = d.name; $('dNotes').value = d.notes; renderDateSubs();
   var sl = d.id ? listById(d.id) : null;
   $('draftBanner').innerHTML = d.id ? 'Editing a saved list. Saving updates it (and its slides). ' + (sl ? pubBadge(sl) + ' <span class="btns" style="display:inline-flex;margin:0">' + pubButton(sl) + '</span>' : '') : 'New list (not saved yet). Your draft is kept on this device. New lists are private until you make them visible.';
   $('itemCount').textContent = d.items.length ? '(' + d.items.length + ')' : '';
@@ -1106,7 +1135,7 @@ $('loginForm').addEventListener('submit', function (e) {
 $('showRej').addEventListener('change', renderInbox);
 $('sq').addEventListener('input', renderSingers);
 $('pq').addEventListener('input', renderPicker);
-$('dDate').addEventListener('input', function () { S.draft.date = $('dDate').value; saveDraftLocal(); });
+$('dDate').addEventListener('input', function () { S.draft.date = $('dDate').value; saveDraftLocal(); renderDateSubs(); });
 $('dName').addEventListener('input', function () { S.draft.name = $('dName').value; saveDraftLocal(); });
 $('dNotes').addEventListener('input', function () { S.draft.notes = $('dNotes').value; saveDraftLocal(); });
 
