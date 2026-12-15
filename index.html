@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Narborough Road Sai Centre Bhajan Planner</title>
 <meta name="theme-color" content="#d9731a">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
   .emblem { display:block; margin:0 auto 8px; height:60px; width:auto; }
@@ -144,7 +146,7 @@
 <body>
 <div class="wrap">
   <header>
-    <img class="emblem" src="emblem.png" alt="Sarva Dharma emblem" width="60" height="60">
+    <img class="emblem" src="emblem.webp" alt="Sarva Dharma emblem" width="60" height="60" fetchpriority="high" decoding="async">
     <h1>Narborough Road Sai Centre Bhajan Planner</h1>
     <p class="sub" id="intro">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for an upcoming Thursday, or read the lyrics.</p>
   </header>
@@ -323,32 +325,41 @@
   // ----- the library index: title, first line, deity, language only (searched on the phone) -----
   // The page does not wait for the server: it uses the copy saved on this phone from last time (localStorage), or the static library.json that sits next to
   // this page (a fast file from the same site). A moment later it quietly asks the server (publicIndex) for the latest list and keeps it for next time.
-  var lib = null, libItems = null, libWaiters = [], libStarted = false, libSettled = false, libFresh = false, LIB_KEY = 'bhajanLibV1';
+  var lib = null, libItems = null, libById = null, libWaiters = [], libStarted = false, libSettled = false, libFresh = false, libGen = '', LIB_KEY = 'bhajanLibV1', LIVE_EVERY = 6 * 3600 * 1000;
   function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   function buildLib(items) {
     return items.map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; });
   }
   function flushLib(err) { var w = libWaiters; libWaiters = []; w.forEach(function (fn) { if (err) { fn(true); } else { fn(); } }); }
-  function cacheGet() { try { var c = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); return c && Array.isArray(c.items) && c.items.length ? c.items : null; } catch (e) { return null; } }
-  function cachePut(items) { try { localStorage.setItem(LIB_KEY, JSON.stringify({ items: items })); } catch (e) { /* storage full or off: fine */ } }
-  function useItems(items) { libItems = items; lib = buildLib(items); flushLib(); }
+  function cacheObj() { try { var c = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); return c && Array.isArray(c.items) && c.items.length ? c : null; } catch (e) { return null; } }
+  function cachePut(items, gen, liveAt) { var o = cacheObj() || {}; try { localStorage.setItem(LIB_KEY, JSON.stringify({ items: items, gen: gen !== undefined ? gen : (o.gen || ''), live: liveAt !== undefined ? liveAt : (o.live || 0) })); } catch (e) { /* storage full or off: fine */ } }
+  function useItems(items) { libItems = items; lib = buildLib(items); libById = {}; lib.forEach(function (b) { libById[b.id] = b; }); flushLib(); }
+  function libChanged() { try { if (lyListVisible()) { renderLyList(); } } catch (e) { /* the Lyrics tab is not ready yet */ } }
+  // library.json is a static file that the GitHub Action keeps fresh (compact rows [id, title, first line, deity, language] plus "gen"). The browser keeps its own copy,
+  // so this page never waits for the server; the live Apps Script list (publicIndex) is only asked for as a safety net, at most once every 6 hours per device.
   function refreshLib() {   // background: the latest list from the server; only replaces what we have if it is different
     call('publicIndex', []).then(function (r) {
       libSettled = true; libFresh = true;
       var items = r.items || [];
-      if (r.off) { try { localStorage.removeItem(LIB_KEY); } catch (e) { /* ignore */ } libItems = []; lib = []; flushLib(); return; }   // lyrics switched off by the coordinator
-      if (!libItems || JSON.stringify(items) !== JSON.stringify(libItems)) { cachePut(items); useItems(items); } else { flushLib(); }
+      if (r.off) { try { localStorage.removeItem(LIB_KEY); } catch (e) { /* ignore */ } libItems = []; lib = []; libById = {}; flushLib(); libChanged(); return; }   // lyrics switched off by the coordinator
+      if (!libItems || JSON.stringify(items) !== JSON.stringify(libItems)) { cachePut(items, libGen, Date.now()); useItems(items); libChanged(); } else { cachePut(libItems, libGen, Date.now()); flushLib(); }
     }, function () { libSettled = true; if (!lib) { flushLib(true); } });
+  }
+  function maybeLive() {
+    var o = cacheObj(), last = o && o.live ? o.live : 0;
+    if (Date.now() - last > LIVE_EVERY || !lib) { setTimeout(refreshLib, 2500); } else { libSettled = true; }
   }
   function startLibrary() {
     libStarted = true; libSettled = false;
-    var cached = cacheGet();
-    if (cached) { useItems(cached); setTimeout(refreshLib, 1500); return; }
+    var c = cacheObj();
+    if (c) { libGen = c.gen || ''; useItems(c.items); }
     fetch('library.json').then(function (res) { if (!res.ok) { throw new Error('missing'); } return res.json(); }).then(function (j) {
-      var items = j && j.items; if (!Array.isArray(items) || !items.length) { throw new Error('empty'); }
-      if (!libFresh) { cachePut(items); useItems(items); }
-      setTimeout(refreshLib, 1500);
-    }, function () { refreshLib(); });
+      var rows = j && j.items; if (!Array.isArray(rows) || !rows.length) { throw new Error('empty'); }
+      var items = rows.map(function (x) { return Array.isArray(x) ? { id: x[0], t: x[1], f: x[2], d: x[3], l: x[4] } : x; });
+      var gen = String(j.gen || '');
+      if (!libFresh && (!libItems || gen > libGen)) { libGen = gen; cachePut(items, gen); useItems(items); if (c) { libChanged(); } }
+      maybeLive();
+    }, function () { if (lib) { maybeLive(); } else { refreshLib(); } });
   }
   function loadIndex(cb) {
     if (lib) { if (cb) { cb(); } return; }
@@ -369,6 +380,15 @@
     }
     out.sort(function (a, c) { return a[0] - c[0] || a[1] - c[1]; });
     return { total: out.length, items: out.slice(0, limit).map(function (x) { return lib[x[1]]; }) };
+  }
+
+  // ----- lyrics from small static files: lyrics/<first two hex digits of the id>.json holds {id: [lyrics, meaning]}; one tiny download serves ~14 bhajans -----
+  var shardCache = {};
+  function loadShard(id) {
+    var m = /^b_([0-9a-f]{2})/i.exec(String(id || '')); if (!m) { return Promise.resolve(null); }
+    var k = m[1].toLowerCase();
+    if (!shardCache[k]) { shardCache[k] = fetch('lyrics/' + k + '.json').then(function (res) { if (!res.ok) { throw new Error('missing'); } return res.json(); }).catch(function () { delete shardCache[k]; return null; }); }
+    return shardCache[k].then(function (d) { return d && d[id] ? d[id] : null; });
   }
 
   // ----- slots: 3 required choices (1st, 2nd, 3rd) plus optional extras -----
@@ -482,7 +502,11 @@
     function choose(b) {
       s.chosen = b; hideRes(); pickBox.style.display = 'none'; custom.style.display = 'none'; card.style.display = 'block';
       pkT.textContent = b.title; pkM.textContent = [b.deity, b.language].filter(Boolean).join(' \u00B7 '); pkL.textContent = b.first || '';
-      call('publicPreview', [b.id]).then(function (r) { if (s.chosen && s.chosen.id === b.id) { pkL.textContent = (r.first || []).join('\n') + (r.first && r.first.length >= 4 ? '\n...' : ''); } }, function () { /* keep first line */ });
+      function showFirst(first) { if (s.chosen && s.chosen.id === b.id) { pkL.textContent = first.join('\n') + (first.length >= 4 ? '\n...' : ''); } }
+      loadShard(b.id).then(function (rec) {   // the lyrics come from a small static file (instant); the server is only asked if that file has nothing for this bhajan
+        if (rec) { showFirst(String(rec[0] || '').split('\n').filter(function (x) { return x.trim(); }).slice(0, 4)); return; }
+        call('publicPreview', [b.id]).then(function (r) { showFirst(r.first || []); }, function () { /* keep first line */ });
+      });
       updateCount();
     }
     pkC.addEventListener('click', function () { s.chosen = null; card.style.display = 'none'; pickBox.style.display = 'block'; q.value = ''; hint.style.display = 'block'; q.focus(); updateCount(); });
@@ -738,11 +762,13 @@
     return t;
   }
   function lyListVisible() { return $('viewLyrics').style.display !== 'none' && $('lyListWrap').style.display !== 'none'; }
+  function lyHistReady() {
+    if (!hist) { return; }
+    ['lySpeed', 'lySort', 'lyAgo'].forEach(function (id) { $(id).disabled = false; });
+    $('lyNote').textContent = hist.lists ? 'History is based on ' + hist.lists + ' Thursday list' + (hist.lists === 1 ? '' : 's') + ' so far. Speed is a guide only.' : 'Speed is a guide only. Last sung dates appear as Thursday lists are shared.';
+  }
   function lyNeedHist() {
-    function ready() {
-      ['lySpeed', 'lySort', 'lyAgo'].forEach(function (id) { $(id).disabled = false; });
-      $('lyNote').textContent = hist.lists ? 'History is based on ' + hist.lists + ' Thursday list' + (hist.lists === 1 ? '' : 's') + ' so far. Speed is a guide only.' : 'Speed is a guide only. Last sung dates appear as Thursday lists are shared.';
-    }
+    var ready = lyHistReady;
     if (hist) { ready(); return; }
     if (lyHistAsked) { return; }
     lyHistAsked = true;
@@ -811,16 +837,32 @@
     m.appendChild(chipsEl(lyCur.deity, lyCur.language, speedOf(lyCur.id)));
     var hl = histLine(lyCur.id); if (hl) { var d = el('div', 'lynote', hl); d.style.marginTop = '6px'; m.appendChild(d); }
   }
+  var lyReq = 0;
+  function showLyric(r, keepPos) {
+    $('lyTitle').textContent = r.title;
+    lyCur = { id: r.id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist();
+    $('lyText').textContent = r.lyrics || 'The lyrics for this bhajan have not been added yet.';
+    if (r.meaning) { $('lyMeaning').textContent = r.meaning; $('lyMeaningWrap').style.display = 'block'; } else { $('lyMeaningWrap').style.display = 'none'; }
+    applySize(); if (!keepPos) { window.scrollTo(0, 0); }
+  }
   function openLyric(id) {
     $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null;
     $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
-    call('publicBhajan', [id]).then(function (r) {
-      $('lyTitle').textContent = r.title;
-      lyCur = { id: id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist();
-      $('lyText').textContent = r.lyrics || 'The lyrics for this bhajan have not been added yet.';
-      if (r.meaning) { $('lyMeaning').textContent = r.meaning; $('lyMeaningWrap').style.display = 'block'; }
-      applySize(); window.scrollTo(0, 0);
-    }, function () { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; });
+    var my = ++lyReq, b = libById && libById[id], shown = null;
+    // the server's copy is always asked for too (in parallel); it only changes the page if the text really differs, or if the bhajan has since been hidden
+    var live = call('publicBhajan', [id]).then(function (r) { return r; }, function (e) { return { err: (e && e.message) || '' }; });
+    loadShard(id).then(function (rec) {
+      if (my !== lyReq || !rec || !b || shown) { return; }
+      shown = { id: id, title: b.title, deity: b.deity, language: b.language, lyrics: rec[0] || '', meaning: rec[1] || '' }; showLyric(shown);
+    }).then(function () { return live; }).then(function (r) {
+      if (my !== lyReq) { return; }
+      if (r.err !== undefined) {
+        if (!shown || r.err === 'Not found.' || r.err === 'Lyrics are switched off.') { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; $('lyText').textContent = ''; $('lyMeta').textContent = ''; $('lyMeaningWrap').style.display = 'none'; }
+        return;
+      }
+      if (shown && shown.lyrics === (r.lyrics || '') && shown.meaning === (r.meaning || '')) { return; }
+      r.id = id; showLyric(r, !!shown); shown = { lyrics: r.lyrics || '', meaning: r.meaning || '' };
+    });
   }
   $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
 
@@ -860,52 +902,70 @@
     d.appendChild(bar);
     return d;
   }
+  // The Recordings and This week tabs show what this phone saw last time straight away and quietly update when the server answers (the server is asked once a moment after the page opens, too).
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  function liveCached(name, key, st) {   // one shared in-flight request per kind of data; keeps the last good answer in memory and on this phone
+    if (st.p) { return st.p; }
+    st.p = call(name, []).then(function (r) { st.p = null; st.r = r; st.at = Date.now(); lsPut(key, { r: r }); return r; }, function (e) { st.p = null; throw e; });
+    return st.p;
+  }
+  var REC_KEY = 'bhajanRecsV1', WEEK_KEY = 'bhajanWeekV1', recSt = { p: null, r: null, at: 0 }, weekSt = { p: null, r: null, at: 0 }, recShown = '', weekShown = '';
+  function recRender(r) {
+    var key = JSON.stringify(r); if (key === recShown) { return; } recShown = key;
+    var msg = $('recMsg'), box = $('recItems'); box.textContent = '';
+    var items = (r.items || []).filter(function (x) { return x && x.date; });
+    if (!items.length) { msg.style.display = 'block'; emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); return; }
+    msg.style.display = 'none';
+    items.forEach(function (x) { box.appendChild(recItem(x)); });
+  }
   function loadRecordings() {
-    var msg = $('recMsg'), box = $('recItems'); msg.style.display = 'block'; msg.textContent = 'Loading...'; box.textContent = '';
-    call('publicRecordings', []).then(function (r) {
-      var items = (r.items || []).filter(function (x) { return x && x.date; });
-      if (!items.length) { emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); return; }
-      msg.style.display = 'none';
-      items.forEach(function (x) { box.appendChild(recItem(x)); });
-    }, function (e) {
-      if (e && e.message === 'Unknown request.') { emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); }
-      else { msg.textContent = "Sorry, the recordings couldn't be loaded. Please try again."; }
+    var msg = $('recMsg'), have = recSt.r || (lsGet(REC_KEY) || {}).r;
+    if (have) { recRender(have); } else { msg.style.display = 'block'; msg.textContent = 'Loading...'; $('recItems').textContent = ''; }
+    if (recSt.r && Date.now() - recSt.at < 60000) { return; }
+    liveCached('publicRecordings', REC_KEY, recSt).then(recRender, function (e) {
+      if (e && e.message === 'Unknown request.') { recShown = ''; recRender({ items: [] }); }
+      else if (!have) { msg.style.display = 'block'; msg.textContent = "Sorry, the recordings couldn't be loaded. Please try again."; }
     });
   }
 
+  function weekRender(r) {
+    var key = JSON.stringify(r); if (key === weekShown) { return; } weekShown = key;
+    if (r.off || !r.shared) { $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', 'The bhajans for ' + thursdayNice() + " haven't been shared yet. Please check back soon."); return; }
+    $('weekMsg').style.display = 'none'; $('weekBody').style.display = 'block';
+    $('weekTitle').textContent = r.name || "This week's bhajans";
+    $('weekDate').textContent = r.niceDate || '';
+    var box = $('weekItems'); box.textContent = '';
+    var tb = el('table', 'wtab'), th = el('thead'), hr = el('tr');
+    ['#', 'Name', 'Bhajan', 'Key'].forEach(function (h) { hr.appendChild(el('th', '', h)); }); th.appendChild(hr); tb.appendChild(th);
+    var tbody = el('tbody'), n = 0;
+    r.items.forEach(function (it) {   // only the name, bhajan and key are shown; lyrics are never displayed here
+      var tr = el('tr', it.swami ? 'sw' : ''), c;
+      if (it.swami) {
+        tr.appendChild(el('td', 'num', '\u2605'));
+        c = el('td', 'bh'); c.colSpan = 3; c.appendChild(el('div', 'swl', "Swami's bhajan")); c.appendChild(document.createTextNode(it.title)); tr.appendChild(c);
+      } else {
+        n++;
+        tr.appendChild(el('td', 'num', n + '.'));
+        tr.appendChild(el('td', '', it.singer || '\u2013'));
+        tr.appendChild(el('td', 'bh', it.title));
+        tr.appendChild(el('td', 'ky', it.key || '\u2013'));
+      }
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody); box.appendChild(tb);
+  }
   function loadWeek() {
-    $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...';
-    call('publicThisWeek', []).then(function (r) {
-      if (r.off || !r.shared) { emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', 'The bhajans for ' + thursdayNice() + " haven't been shared yet. Please check back soon."); return; }
-      $('weekMsg').style.display = 'none'; $('weekBody').style.display = 'block';
-      $('weekTitle').textContent = r.name || "This week's bhajans";
-      $('weekDate').textContent = r.niceDate || '';
-      var box = $('weekItems'); box.textContent = '';
-      var tb = el('table', 'wtab'), th = el('thead'), hr = el('tr');
-      ['#', 'Name', 'Bhajan', 'Key'].forEach(function (h) { hr.appendChild(el('th', '', h)); }); th.appendChild(hr); tb.appendChild(th);
-      var tbody = el('tbody'), n = 0;
-      r.items.forEach(function (it) {   // only the name, bhajan and key are shown; lyrics are never displayed here
-        var tr = el('tr', it.swami ? 'sw' : ''), c;
-        if (it.swami) {
-          tr.appendChild(el('td', 'num', '\u2605'));
-          c = el('td', 'bh'); c.colSpan = 3; c.appendChild(el('div', 'swl', "Swami's bhajan")); c.appendChild(document.createTextNode(it.title)); tr.appendChild(c);
-        } else {
-          n++;
-          tr.appendChild(el('td', 'num', n + '.'));
-          tr.appendChild(el('td', '', it.singer || '\u2013'));
-          tr.appendChild(el('td', 'bh', it.title));
-          tr.appendChild(el('td', 'ky', it.key || '\u2013'));
-        }
-        tbody.appendChild(tr);
-      });
-      tb.appendChild(tbody); box.appendChild(tb);
-    }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
+    var have = weekSt.r || (lsGet(WEEK_KEY) || {}).r;
+    if (have) { weekRender(have); } else { $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...'; }
+    if (weekSt.r && Date.now() - weekSt.at < 60000) { return; }
+    liveCached('publicThisWeek', WEEK_KEY, weekSt).then(weekRender, function () { if (!have) { $('weekMsg').style.display = 'block'; $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; } });
   }
 
   // ----- Bhajan history data (shown inside the Lyrics & history tab): speed, last sung and times sung. No names, keys or submissions: the server only sends id, speed, last date, count.
   // The speed words come from the server (publicHistory). speeds.json (static, next to this page) carries the finer wording from the sources (Medium Slow, Medium Fast, Third Speed)
   // until the server itself stores it; the server's value wins whenever it differs from the file's. -----
-  var hist = null, histState = 'idle', histWaiters = [], fineSp = null;
+  var hist = null, histState = 'idle', histWaiters = [], fineSp = null, histRaw = null, HIST_KEY = 'bhajanHistV1';
   var FINE_URL = 'speeds.json';
   function ymdLondon() {
     try { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
@@ -915,32 +975,59 @@
   function coarse(t) { t = String(t || '').toLowerCase(); return t.indexOf('slow') === 0 ? 'Slow' : t.indexOf('med') === 0 ? 'Medium' : t.indexOf('fast') === 0 ? 'Fast' : ''; }
   function mergeSpeed(id, s) { var f = fineSp && fineSp[id]; if (!f || f === s) { return s; } return (!s && f === 'Third Speed') || coarse(f) === s ? f : s; }
   function histFlush(err) { var w = histWaiters; histWaiters = []; w.forEach(function (fn) { fn(err); }); }
+  // The history comes from three places and the page uses the newest one it has: (1) the copy this phone saved last time (instant), (2) history.json, a static file the GitHub Action
+  // refreshes (published info only: id, speed, last sung, times sung), (3) the server (publicHistory), asked a moment after the page opens. Each newer answer quietly replaces the older one.
+  function histCompose() {
+    if (!histRaw || fineSp === null) { return; }
+    var by = {};
+    Object.keys(histRaw.by).forEach(function (id) { var h = histRaw.by[id]; by[id] = { s: h.s, l: h.l, n: h.n }; });
+    Object.keys(fineSp).forEach(function (id) { if (!by[id]) { by[id] = { s: '', l: '', n: 0 }; } });
+    Object.keys(by).forEach(function (id) { by[id].s = mergeSpeed(id, by[id].s); });
+    var first = !hist;
+    hist = { by: by, today: histRaw.live ? (histRaw.today || ymdLondon()) : ymdLondon(), lists: histRaw.lists }; histState = 'done';
+    histFlush();
+    if (!first) { histUpdated(); }
+  }
+  function histParse(items) { var by = {}; items.forEach(function (x) { if (Array.isArray(x)) { by[x[0]] = { s: x[1] || '', l: x[2] || '', n: Number(x[3]) || 0 }; } else { by[x.id] = { s: x.s || '', l: x.l || '', n: Number(x.n) || 0 }; } }); return by; }
+  function histTake(items, lists, stamp, today, live) {
+    if (histRaw && histRaw.stamp > stamp) { return; }
+    var by = histParse(items);
+    if (histRaw && !live && JSON.stringify(histRaw.by) === JSON.stringify(by)) { return; }
+    histRaw = { by: by, lists: Number(lists) || 0, stamp: stamp, today: today, live: !!live };
+    histCompose();
+  }
   function loadHistory(cb) {
     if (hist) { if (cb) { cb(); } return; }
     if (cb) { histWaiters.push(cb); }
     if (histState === 'loading') { return; }
     histState = 'loading';
-    var fine = fetch(FINE_URL).then(function (res) { return res.ok ? res.json() : {}; }).then(function (j) { fineSp = (j && typeof j === 'object') ? j : {}; }, function () { fineSp = {}; });
-    Promise.all([call('publicHistory', []), fine]).then(function (arr) {
-      var r = arr[0];
+    fetch(FINE_URL).then(function (res) { return res.ok ? res.json() : {}; }).then(function (j) { fineSp = (j && typeof j === 'object') ? j : {}; }, function () { fineSp = {}; }).then(histCompose);
+    var c = lsGet(HIST_KEY);
+    if (c && Array.isArray(c.items)) { histTake(c.items, c.lists, c.stamp || 1, c.today, false); }
+    fetch('history.json').then(function (res) { if (!res.ok) { throw new Error('missing'); } return res.json(); }).then(function (j) {
+      if (j && Array.isArray(j.items)) { histTake(j.items, j.lists, Date.parse(j.gen) || 1, j.today, false); }
+    }, function () { /* no static copy: the server answers below */ });
+    call('publicHistory', []).then(function (r) {
       if (r.off || !Array.isArray(r.items)) { throw new Error('off'); }
-      var by = {}; r.items.forEach(function (x) { by[x.id] = { s: x.s || '', l: x.l || '', n: Number(x.n) || 0 }; });
-      Object.keys(fineSp).forEach(function (id) { if (!by[id]) { by[id] = { s: '', l: '', n: 0 }; } });
-      Object.keys(by).forEach(function (id) { by[id].s = mergeSpeed(id, by[id].s); });
-      hist = { by: by, today: r.today || ymdLondon(), lists: Number(r.lists) || 0 }; histState = 'done'; histFlush();
-    }, function () { histState = 'failed'; histFlush(true); });   // an older server without publicHistory lands here: no speeds or history
+      var stamp = Date.now(), arr = r.items.map(function (x) { return [x.id, x.s || '', x.l || '', Number(x.n) || 0]; });
+      lsPut(HIST_KEY, { items: arr, lists: r.lists, today: r.today, stamp: stamp });
+      histTake(arr, r.lists, stamp, r.today, true);
+    }, function () { if (!hist && !histRaw) { histState = 'failed'; histFlush(true); } });   // an older server without publicHistory (and no saved copy) lands here: no speeds or history
   }
+  function histUpdated() { try { lyHistReady(); if (lyListVisible()) { renderLyList(); } if ($('lyReader').style.display !== 'none' && lyCur) { lyShowMeta(); } } catch (e) { /* the Lyrics tab is not ready yet */ } }
   function histDays(a, b) { var x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a), y = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b); return (x && y) ? Math.round((Date.UTC(+y[1], +y[2] - 1, +y[3]) - Date.UTC(+x[1], +x[2] - 1, +x[3])) / 86400000) : null; }
   function histNice(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : ''; }
   function histAgo(d) { if (d === null || d < 0) { return ''; } if (d === 0) { return 'today'; } if (d < 14) { return d + ' day' + (d === 1 ? '' : 's') + ' ago'; } if (d < 120) { return Math.floor(d / 7) + ' weeks ago'; } if (d < 700) { return Math.round(d / 30.4) + ' months ago'; } return (d / 365).toFixed(1).replace('.0', '') + ' years ago'; }
-  setTimeout(function () { loadHistory(); }, 4000);   // quietly, so the Submit tab's bhajan picker can show each bhajan's speed
+  setTimeout(function () { loadHistory(); }, 400);   // quietly, so the Submit tab's bhajan picker can show each bhajan's speed and the Lyrics tab is ready
+  setTimeout(function () { liveCached('publicThisWeek', WEEK_KEY, weekSt).then(null, function () {}); liveCached('publicRecordings', REC_KEY, recSt).then(null, function () {}); }, 1500);   // warm the other two tabs in parallel
 
   $('thursday').addEventListener('change', applyThursday);
   applyThursday();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
   loadMe();
   resetSlots();
-  loadIndex();   // the library comes from this phone's saved copy or library.json straight away; the form never waits for it
+  // the library comes from this phone's saved copy or library.json; it is read just after the first paint (or the moment the search box is used), and the form never waits for it
+  if (window.requestIdleCallback) { requestIdleCallback(function () { loadIndex(); }, { timeout: 1200 }); } else { setTimeout(function () { loadIndex(); }, 150); }
 })();
 </script>
 </body>
