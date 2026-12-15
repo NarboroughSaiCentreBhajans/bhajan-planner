@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refreshes the static copies of PUBLIC data that the members' page loads first (so it never waits for Google): library.json (bhajan list) and
+"""Refreshes the static copies of PUBLIC data that the members' page loads first (so it never waits for Google): library.json (bhajan list with each bhajan's reference gents/ladies key) and
 history.json (speed / last sung / times sung per bhajan: the same fields the page already shows to everyone, never singers, keys or submissions).
 A file is only rewritten when its content really changed (its "gen" stamp is the time of the last change).
 Needs no passcode: it calls the public Apps Script actions publicIndex and publicHistory.  The GitHub Action .github/workflows/refresh-public.yml runs it every 20 minutes.
@@ -39,7 +39,18 @@ if 'library' in what:
     if not r.get('ok') or r.get('off') or not isinstance(items, list) or len(items) < 100:
         print('library: unexpected reply (ok=%s off=%s items=%s); library.json NOT changed' % (r.get('ok'), r.get('off'), len(items) if isinstance(items, list) else None)); rc = 1
     else:
-        write_if_changed('library.json', {'ok': True, 'items': [[str(x['id']), str(x['t']), str(x.get('f') or ''), str(x.get('d') or ''), str(x.get('l') or '')] for x in items]})
+        # rows: [id, title, first line, deity, language, gents key, ladies key]. The keys are the library's reference pitches (never singers' keys). A server that does not send keys yet
+        # (older Code.gs) must not wipe the ones already in library.json, so those are carried over by id.
+        keep = {}
+        if not any('g' in x for x in items[:5]):
+            try:
+                for row in json.load(open(os.path.join(ROOT, 'library.json'), encoding='utf-8')).get('items', []):
+                    if isinstance(row, list) and len(row) > 6: keep[row[0]] = (row[5], row[6])
+            except Exception: pass
+        def keys(x):
+            if 'g' in x: return str(x.get('g') or ''), str(x.get('k') or '')
+            return keep.get(str(x['id']), ('', ''))
+        write_if_changed('library.json', {'ok': True, 'items': [[str(x['id']), str(x['t']), str(x.get('f') or ''), str(x.get('d') or ''), str(x.get('l') or '')] + list(keys(x)) for x in items]})
 if 'history' in what:
     r = call('publicHistory')
     items = r.get('items') if isinstance(r, dict) else None
