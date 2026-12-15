@@ -153,6 +153,8 @@
       </div>
       <h3>List <span class="muted small" id="itemCount"></span></h3>
       <div id="itemsBox"></div>
+      <h3>Swami's bhajan <span class="muted small">(end of session, optional)</span></h3>
+      <div class="card" id="swamiCard"></div>
       <div class="card">
         <label class="chk"><input type="checkbox" id="dSlides" checked> Make / update the Google Slides when I save</label>
         <div class="btns">
@@ -643,7 +645,7 @@ function thursdayStr() {
 }
 var SPECIAL_DATES = { '12-31': "New Year's Eve bhajans (Limbach Maa Hall)" };   // MM-DD -> label (the server and members' page have the same list)
 function fmtThu(s) { var t = fmtD(s).replace(',', ''), sp = SPECIAL_DATES[String(s || '').slice(5)]; return t + (sp ? ' \u2013 ' + sp : ''); }
-function newDraft() { return { id: '', date: thursdayStr(), name: '', notes: '', items: [], slidesUrl: '', slidesId: '' }; }
+function newDraft() { return { id: '', date: thursdayStr(), name: '', notes: '', items: [], swami: null, slidesUrl: '', slidesId: '' }; }
 function saveDraftLocal() { try { localStorage.setItem('bhajanDraft', JSON.stringify(S.draft)); } catch (e) { /* ignore */ } }
 function loadDraftLocal() {
   try {
@@ -654,7 +656,8 @@ function loadDraftLocal() {
 }
 function draftFromList(l) {
   S.draft = { id: l.id, date: l.date, name: l.name || '', notes: l.notes || '', slidesUrl: l.slidesUrl || '', slidesId: l.slidesId || '',
-    items: l.items.map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId, singer: it.singer, shruthi: normPitch(it.shruthi, false), notes: it.notes, srcLabel: '' }; }) };
+    swami: (function () { var sw = l.items.filter(function (it) { return it.role === 'swami'; })[0]; return sw ? { bhajanId: sw.bhajanId, title: sw.title, video: sw.video || '' } : null; })(),
+    items: l.items.filter(function (it) { return it.role !== 'swami'; }).map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId, singer: it.singer, shruthi: normPitch(it.shruthi, false), notes: it.notes, srcLabel: '' }; }) };
   saveDraftLocal();
 }
 function addToDraft(id) {
@@ -714,7 +717,51 @@ function renderBuilder() {
   $('draftBanner').innerHTML = d.id ? 'Editing a saved list. Saving updates it (and its slides). ' + (sl ? pubBadge(sl) + ' <span class="btns" style="display:inline-flex;margin:0">' + pubButton(sl) + '</span>' : '') : 'New list (not saved yet). Your draft is kept on this device. New lists are private until you make them visible.';
   $('itemCount').textContent = d.items.length ? '(' + d.items.length + ')' : '';
   $('itemsBox').innerHTML = d.items.length ? d.items.map(itemHtml).join('') : '<div class="card muted">No bhajans yet. Search the library or tap "Suggest" below.</div>';
+  renderSwami();
   renderPicker();
+}
+// ---------- Swami's bhajan (the last bhajan of the session; no singer or pitch; optional YouTube video for the slide) ----------
+function ytId(u) { var m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/.exec(String(u || '')); return m ? m[1] : ''; }
+function swNoteHtml(v) {
+  v = String(v || '').trim();
+  if (!v) { return 'No video: the last slide shows the lyrics instead.'; }
+  if (ytId(v)) { return '&#9989; YouTube video: it will sit large on the last slide and play from Google Slides.'; }
+  return '&#9888;&#65039; Only YouTube links can play inside Slides. This link will become a clickable line of text ("Watch the video") on the last slide instead.';
+}
+function renderSwami() {
+  var box = $('swamiCard'); if (!box || !S.draft) { return; }
+  var sw = S.draft.swami, h = '';
+  if (S.data && !(S.data.features && S.data.features.swami)) {
+    h += '<div class="warn small" style="margin:0 0 8px">The server has not been updated for Swami’s bhajan yet, so it will be saved as an ordinary last bhajan (no video) until the new version is deployed.</div>';
+  }
+  if (sw) {
+    h += '<div class="pick"><div class="grow"><b>' + esc(sw.title) + '</b><div class="muted small">Goes at the very end of the session. No singer or pitch.</div></div><button class="btn small" data-act="swamiClear">Remove</button></div>' +
+      '<label>Video link (YouTube, optional)<input id="swVideo" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." value="' + esc(sw.video || '') + '"></label>' +
+      '<div id="swNote" class="small muted" style="margin-top:4px">' + swNoteHtml(sw.video) + '</div>';
+  } else {
+    h += '<input id="swq" placeholder="Search the library for Swami’s bhajan..." value="' + esc(S.swq || '') + '"><div id="swResults"></div>';
+  }
+  box.innerHTML = h;
+  if (!sw) { renderSwResults(); }
+}
+function renderSwResults() {
+  var box = $('swResults'); if (!box || !S.data) { return; }
+  var q = norm(S.swq || '');
+  if (!q) { box.innerHTML = '<div class="muted small" style="margin-top:6px">Type a few letters of the title.</div>'; return; }
+  var res = S.data.bhajans.filter(function (b) { return norm(b.title).indexOf(q) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title); });
+  box.innerHTML = res.slice(0, 8).map(function (b) {
+    return '<div class="pick"><div class="grow"><b>' + esc(b.title) + '</b><div class="muted small">' + esc([b.deity, b.language].filter(Boolean).join(' · ')) + (b.swamiVideo ? ' · video remembered' : '') + '</div></div>' +
+      '<button class="btn small primary" data-act="swamiPick" data-id="' + esc(b.id) + '">Choose</button></div>';
+  }).join('') + (res.length > 8 ? '<div class="muted small">Showing 8 of ' + res.length + '. Type more to narrow down.</div>' : '') + (res.length ? '' : '<div class="muted">No matches.</div>');
+}
+function swamiItem(d) {
+  return d.swami && d.swami.bhajanId ? [{ bhajanId: d.swami.bhajanId, title: d.swami.title, role: 'swami', video: String(d.swami.video || '').trim() }] : [];
+}
+function plainItems(l) { return (l.items || []).filter(function (it) { return it.role !== 'swami'; }); }
+function swamiOf(l) {
+  if (l.swami) { return l.swami; }
+  var x = (l.items || []).filter(function (it) { return it.role === 'swami'; })[0];
+  return x || null;
 }
 function inDraft(id) { return S.draft.items.some(function (x) { return x.bhajanId === id; }); }
 function pickRow(b) {
@@ -756,7 +803,7 @@ function saveList() {
   var makeSlides = $('dSlides').checked;
   var noLyr = d.items.filter(function (it) { var b = S.bh[it.bhajanId]; return b && !b.lyrics; }).length;
   if (makeSlides && noLyr && !confirm(noLyr + ' bhajan(s) have no lyrics yet, so their slides will show only the title. Save anyway?')) { return; }
-  api('saveList', { list: { id: d.id, date: d.date, name: d.name, notes: d.notes, items: stripItems(d) }, makeSlides: makeSlides },
+  api('saveList', { list: { id: d.id, date: d.date, name: d.name, notes: d.notes, items: stripItems(d).concat(swamiItem(d)) }, makeSlides: makeSlides },
     makeSlides ? 'Saving the list and making the slides... this can take up to 30 seconds.' : 'Saving...').then(function (res) {
     apply(res);
     var l = S.data.lists.filter(function (x) { return x.id === res.listId; })[0];
@@ -773,7 +820,7 @@ function saveList() {
 // ---------- text / print ----------
 function listText(l) {
   var t = '*' + (l.name || 'Bhajan list') + '*\n' + fmtD(l.date) + '\n\n';
-  l.items.forEach(function (it, i) {
+  plainItems(l).forEach(function (it, i) {
     t += (i + 1) + '. ' + it.title;
     var bits = [];
     if (it.singer) { bits.push(it.singer); }
@@ -781,6 +828,8 @@ function listText(l) {
     if (bits.length) { t += ' - ' + bits.join(' '); }
     t += '\n';
   });
+  var sw = swamiOf(l);
+  if (sw) { t += "Swami's bhajan: " + sw.title + '\n'; }
   return t.trim() + '\n\nOm Sri Sai Ram \uD83D\uDE4F';
 }
 function copyText(text) {
@@ -798,11 +847,11 @@ function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
 }
 function printHtml(l, withLyrics) {
-  var rows = l.items.map(function (it, i) {
+  var rows = plainItems(l).map(function (it, i) {
     var b = S.bh[it.bhajanId] || {};
     return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(it.title) + '</b>' + (it.notes ? '<br><i>' + esc(it.notes) + '</i>' : '') +
       (withLyrics && b.lyrics ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(b.lyrics) + '</div>' : '') + '</td><td>' + esc(b.deity || '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
-  }).join('');
+  }).join('') + (function () { var sw = swamiOf(l); return sw ? '<tr><td>★</td><td colspan="4"><b>' + esc(sw.title) + '</b> <i>(Swami\'s bhajan, end of session)</i></td></tr>' : ''; })();
   return '<div class="printable"><h1>' + esc(l.name || 'Bhajan list') + '</h1><div>' + esc(fmtD(l.date)) + '</div>' + (l.notes ? '<div><i>' + esc(l.notes) + '</i></div>' : '') +
     '<table class="pl"><tr><th>#</th><th>Bhajan</th><th>Deity</th><th>Lead singer</th><th>Shruthi</th></tr>' + rows + '</table></div>';
 }
@@ -938,7 +987,7 @@ function renderSettings() {
     inp('Google Slides link (or file ID)', 'st_url', st.templateUrl || '', 'placeholder="https://docs.google.com/presentation/d/.../edit"') +
     '<div class="row2">' + inp('First bhajan slide number (the model slide)', 'st_first', st.bhajanFirst || 19, 'inputmode="numeric"') + inp('Last bhajan slide number', 'st_last', st.bhajanLast || 34, 'inputmode="numeric"') + '</div>' +
     '<p class="small muted">Slides from the first number to the last number are treated as the old bhajans and replaced. The first one is copied for every bhajan, so edit it to change the look. Long lyrics continue on another copy of it. The slides after the last number (closing prayers, announcements) stay as they are.</p>' +
-    '<label class="chk"><input type="checkbox" id="st_footer"' + (st.footer === true ? ' checked' : '') + '> Add a small line at the bottom of each bhajan slide: title, lead singer and pitch</label>' +
+    '<p class="hint">Bhajan slides never carry a title, key, singer or footer line - they match your own deck.</p>' +
     '<div class="btns"><button class="btn primary" data-act="saveSettings">Save settings</button></div><div id="stResult"></div></div>';
 }
 
@@ -1034,6 +1083,8 @@ var A = {
   up: function (d) { var i = +d.i, a = S.draft.items; if (i > 0) { var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
   down: function (d) { var i = +d.i, a = S.draft.items; if (i < a.length - 1) { var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
   remove: function (d) { S.draft.items.splice(+d.i, 1); saveDraftLocal(); renderBuilder(); },
+  swamiPick: function (d) { var b = S.bh[d.id]; if (!b) { return; } S.draft.swami = { bhajanId: b.id, title: b.title, video: b.swamiVideo || '' }; S.swq = ''; saveDraftLocal(); renderSwami(); toast("Swami's bhajan: " + b.title); },
+  swamiClear: function () { S.draft.swami = null; saveDraftLocal(); renderSwami(); },
   useKey: function (d) { var it = S.draft.items[+d.i]; if (it) { it.shruthi = d.v; it.srcLabel = ''; saveDraftLocal(); renderBuilder(); } },
   pickMode: function (d) {
     S.pickMode = d.m;
@@ -1065,7 +1116,7 @@ var A = {
     }).catch(fail);
   },
   saveSettings: function () {
-    api('saveSettings', { templateUrl: $('st_url').value, bhajanFirst: $('st_first').value, bhajanLast: $('st_last').value, footer: $('st_footer').checked }, 'Checking your template...').then(function (res) {
+    api('saveSettings', { templateUrl: $('st_url').value, bhajanFirst: $('st_first').value, bhajanLast: $('st_last').value, footer: false }, 'Checking your template...').then(function (res) {
       apply(res);
       var w = (res.warnings || []).map(function (x) { return '<div class="warn small">' + esc(x) + '</div>'; }).join('');
       $('stResult').innerHTML = (w || '<div class="ok small">&#9989; Saved.' + (res.slideCount ? ' Found ' + res.slideCount + ' slides in the deck.' : '') + '</div>');
@@ -1290,6 +1341,10 @@ $('pq').addEventListener('input', renderPicker);
 $('dDate').addEventListener('input', function () { S.draft.date = $('dDate').value; saveDraftLocal(); renderDateSubs(); });
 $('dName').addEventListener('input', function () { S.draft.name = $('dName').value; saveDraftLocal(); });
 $('dNotes').addEventListener('input', function () { S.draft.notes = $('dNotes').value; saveDraftLocal(); });
+$('swamiCard').addEventListener('input', function (e) {
+  if (e.target.id === 'swq') { S.swq = e.target.value; renderSwResults(); }
+  else if (e.target.id === 'swVideo' && S.draft.swami) { S.draft.swami.video = e.target.value; saveDraftLocal(); $('swNote').innerHTML = swNoteHtml(e.target.value); }
+});
 
 try { var saved = sessionStorage.getItem('bhajanPass'); if (saved) { signIn(saved); } } catch (e) { /* ignore */ }
 })();
