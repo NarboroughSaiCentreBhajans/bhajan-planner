@@ -206,7 +206,7 @@
           <label>Date<input type="date" id="rcDate"></label>
         </div>
         <label>Title or notes (optional)<input id="rcTitle" maxlength="200" placeholder="e.g. Bhajans with the youth group"></label>
-        <label>Upload an audio or video file <span class="muted">(big files are fine, up to 1 GB; keep this page open until it finishes)</span><input type="file" id="rcFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.m4v,.webm,.3gp"></label>
+        <label>Upload an audio or video file <span class="muted">(big files are fine, up to 1 GB; the file goes straight to Drive - keep this page open until it finishes)</span><input type="file" id="rcFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.m4v,.webm,.3gp"></label>
         <label>...or paste a link (YouTube, Google Drive, or any web page)<input id="rcLink" type="url" placeholder="https://..."></label>
         <div id="rcHint" class="small muted" style="margin-top:6px" hidden>Leave the file and the link empty to keep the current recording. Choose a new file or paste a new link to replace it.</div>
         <div id="rcProg" class="small" hidden><span id="rcProgTxt"></span><div class="rbar"><i id="rcProgBar"></i></div></div>
@@ -445,6 +445,7 @@ function showTab(t) {
   S.tab = t;
   ['inbox', 'library', 'build', 'lists', 'singers', 'recordings', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
   if (t === 'recordings') { recLoad(); }
+  if (t === 'settings') { upLoad(); }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
 }
@@ -1024,7 +1025,28 @@ function renderSettings() {
     '<div class="row2">' + inp('First bhajan slide number (the model slide)', 'st_first', st.bhajanFirst || 19, 'inputmode="numeric"') + inp('Last bhajan slide number', 'st_last', st.bhajanLast || 34, 'inputmode="numeric"') + '</div>' +
     '<p class="small muted">Slides from the first number to the last number are treated as the old bhajans and replaced. The first one is copied for every bhajan, so edit it to change the look. Long lyrics continue on another copy of it. The slides after the last number (closing prayers, announcements) stay as they are.</p>' +
     '<p class="hint">Bhajan slides never carry a title, key, singer or footer line - they match your own deck.</p>' +
-    '<div class="btns"><button class="btn primary" data-act="saveSettings">Save settings</button></div><div id="stResult"></div></div>';
+    '<div class="btns"><button class="btn primary" data-act="saveSettings">Save settings</button></div><div id="stResult"></div></div>' +
+    '<div class="card"><h3 style="margin-top:0">Uploader access</h3>' +
+    '<p class="small muted">Give someone their own code so they can add past recordings on the upload page, and nothing else - no admin, lists, submissions or keys. A code is shown only once, when you create it. Revoke it to switch it off straight away.</p>' +
+    '<div class="small">Upload page: <a href="' + UP_PAGE + '" target="_blank" rel="noopener">' + UP_PAGE + '</a><br>Short link: <a href="' + UP_SHORT + '" target="_blank" rel="noopener">' + UP_SHORT + '</a></div>' +
+    '<div id="upBox"></div>' +
+    '<div class="row2">' + inp('Person\'s name', 'upName', '', 'maxlength="60" placeholder="e.g. Anita"') + '<div class="btns" style="align-self:end;margin:0 0 2px"><button class="btn primary" data-act="upAdd">Create code</button></div></div></div>';
+  renderUploaders();
+}
+var UP_PAGE = 'https://narboroughsaicentrebhajans.github.io/bhajan-planner/upload.html', UP_SHORT = 'https://is.gd/nrscrecordings';
+S.uploaders = null; S.upNew = null;
+function upLoad() { api('uploaderList', {}).then(function (r) { S.uploaders = r.uploaders || []; renderUploaders(); }).catch(function (e) { S.uploaders = S.uploaders || []; renderUploaders(); fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for uploader codes yet.') : e); }); }
+function renderUploaders() {
+  var box = $('upBox'); if (!box) { return; }
+  var h = '';
+  if (S.upNew) {
+    h += '<div class="card" style="background:#e9f6ea;border-color:#9ccc9f"><b>Code for ' + esc(S.upNew.name) + ': <span style="font-size:20px;letter-spacing:1px">' + esc(S.upNew.code) + '</span></b><div class="small muted">Copy it now - it cannot be shown again. Send them the upload page link and this code.</div>' +
+      '<div class="btns"><button class="btn small" data-act="upCopy">Copy a message to send</button><button class="btn small ghost" data-act="upHide">Hide</button></div></div>';
+  }
+  if (!S.uploaders) { h += '<div class="muted small">Loading...</div>'; }
+  else if (!S.uploaders.length) { h += '<div class="muted small" style="margin:8px 0">No uploader codes yet.</div>'; }
+  else { h += S.uploaders.map(function (u) { return '<div class="pick"><div><b>' + esc(u.name) + '</b><div class="muted small">Created ' + esc(u.created || '') + (u.last ? ' &middot; last used ' + esc(u.last) : ' &middot; not used yet') + '</div></div><button class="btn small danger" data-act="upRevoke" data-id="' + esc(u.id) + '">Revoke</button></div>'; }).join(''); }
+  box.innerHTML = h;
 }
 
 function renderImport() {
@@ -1270,7 +1292,7 @@ function renderRecs() {
   if (!S.recs.length) { box.innerHTML = '<div class="card muted">No past recordings yet. Add the first one above.</div>'; return; }
   box.innerHTML = S.recs.map(function (r) {
     return '<div class="card"><div class="bar"><div><b>' + esc(fmtThu(r.date)) + '</b>' + (r.title ? ' &ndash; ' + esc(r.title) : '') + '</div><span class="badge">' + esc(recKindText(r.kind)) + '</span></div>' +
-      '<div class="muted small">Added ' + esc(r.added || '') + '</div>' +
+      '<div class="muted small">Added ' + esc(r.added || '') + (r.by ? ' by ' + esc(r.by) : '') + '</div>' +
       '<div class="btns">' + (/^https:\/\//.test(r.url || '') ? '<a class="btn small" target="_blank" rel="noopener" href="' + esc(r.url) + '">Open / listen</a>' : '') +
       '<button class="btn small" data-act="recEdit" data-id="' + esc(r.id) + '">Edit / replace</button><button class="btn small danger" data-act="recDel" data-id="' + esc(r.id) + '">Delete</button></div></div>';
   }).join('');
@@ -1285,22 +1307,89 @@ function recReadB64(blob) {
 }
 function recDelay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function recProg(txt, pct) { $('rcProg').hidden = !txt; $('rcProgTxt').textContent = txt || ''; $('rcProgBar').style.width = (pct || 0) + '%'; }
-// Sends the file in 3 MB pieces, one after the other (so a 100 MB+ file never has to fit in one request). Each piece is retried, and a repeated piece is harmless.
-function recUpload(file) {
-  var mb = function (n) { return (n / 1048576).toFixed(n > 10485760 ? 0 : 1); };
-  return api('recUploadBegin', { name: file.name, mime: file.type, size: file.size }).then(function (b) {
+// ---- FAST UPLOAD: the browser sends the file straight to Drive in big resumable pieces. If that is not possible it falls back to the older 3 MB route through the server. ----
+function fuDelay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function fuMB(n) { return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1); }
+function fuFmt(sent, total, bps, label) {
+  var left = bps > 0 ? Math.max(0, Math.round((total - sent) / bps)) : 0;
+  return (label || 'Uploading') + '... ' + fuMB(sent) + ' of ' + fuMB(total) + ' MB (' + Math.floor(sent * 100 / total) + '%)' + (bps > 0 ? ' - ' + (bps / 1048576).toFixed(1) + ' MB/s' + (left ? ', about ' + (left >= 90 ? Math.round(left / 60) + ' min' : left + ' s') + ' left' : '') : '');
+}
+// one PUT to the Drive session address. Resolves {status, range, text}; status 0 = the network failed (or the browser was refused).
+function fuPut(url, headers, body, onUp) {
+  return new Promise(function (resolve) {
+    var x = new XMLHttpRequest();
+    x.open('PUT', url);
+    Object.keys(headers).forEach(function (k) { x.setRequestHeader(k, headers[k]); });
+    if (onUp && x.upload) { x.upload.onprogress = function (e) { onUp(e.loaded); }; }
+    x.onload = function () { resolve({ status: x.status, range: x.getResponseHeader('Range') || '', text: x.responseText || '' }); };
+    x.onerror = x.ontimeout = x.onabort = function () { resolve({ status: 0, range: '', text: '' }); };
+    x.send(body || null);
+  });
+}
+function fuNext(range, dflt) { var m = /bytes=0-(\d+)/.exec(range || ''); return m ? Number(m[1]) + 1 : dflt; }
+// sess = { sessionUrl, chunk }. Resolves when Drive has the whole file. Throws an error with .fallback = true when the browser cannot talk to Drive at all.
+function fuDirect(file, sess, prog) {
+  var size = file.size, chunk = Math.max(262144, Math.floor((sess.chunk || 16777216) / 262144) * 262144), pos = 0, t0 = Date.now(), win = [];
+  function speed(sent) {
+    var now = Date.now(); win.push([now, sent]); while (win.length > 2 && now - win[0][0] > 6000) { win.shift(); }
+    var a = win[0], dt = (now - a[0]) / 1000; return dt > 0.4 ? (sent - a[1]) / dt : (sent / Math.max(0.5, (now - t0) / 1000));
+  }
+  function report(sent) { prog(fuFmt(Math.min(sent, size), size, speed(sent)), Math.min(sent, size) * 100 / size); }
+  function resync() {
+    return fuPut(sess.sessionUrl, { 'Content-Range': 'bytes */' + size }, null).then(function (r) {
+      if (r.status === 200 || r.status === 201) { pos = size; return true; }
+      if (r.status === 308) { pos = fuNext(r.range, pos); return false; }
+      return false;
+    });
+  }
+  function sendPiece() {
+    var end = Math.min(pos + chunk, size) - 1, tries = 0, base = pos;
+    function attempt() {
+      return fuPut(sess.sessionUrl, { 'Content-Range': 'bytes ' + pos + '-' + end + '/' + size }, file.slice(pos, end + 1), function (l) { report(base + l); }).then(function (r) {
+        if (r.status === 200 || r.status === 201) { pos = size; return; }
+        if (r.status === 308) { pos = Math.max(pos, fuNext(r.range, end + 1)); return; }
+        if (r.status === 404 || r.status === 410) { var e1 = new Error('The upload session expired. Please start again.'); e1.fatal = true; throw e1; }
+        tries++;
+        if (r.status === 0 && base === 0 && started === false && tries >= 2) { var e2 = new Error('direct upload blocked'); e2.fallback = true; throw e2; }
+        if (tries > 6 || (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429)) { var e3 = new Error('Drive stopped the upload (' + r.status + '). Please try again.'); e3.fatal = true; throw e3; }
+        prog('Connection problem - retrying (' + tries + ')...', base * 100 / size);
+        return fuDelay(Math.min(20000, 1000 * Math.pow(2, tries - 1))).then(resync).then(function (finished) { if (finished || pos > base) { return; } return attempt(); });
+      });
+    }
+    return attempt();
+  }
+  var started = false;
+  function loop() {
+    if (pos >= size) { return Promise.resolve(); }
+    return sendPiece().then(function () { started = true; return loop(); });
+  }
+  prog('Starting the upload...', 0);
+  return loop();
+}
+// the older route: 3 MB pieces through the server, one after the other
+function fuReadB64(blob) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = function () { reject(new Error('Could not read the file. Please choose it again.')); };
+    fr.readAsDataURL(blob);
+  });
+}
+function fuChunked(file, call, prog) {
+  var t0 = Date.now();
+  return call('recUploadBegin', { name: file.name, mime: file.type, size: file.size }).then(function (b) {
     var chunk = b.chunk || 3145728, pos = 0;
     function sendOne(tries) {
-      return recReadB64(file.slice(pos, pos + chunk)).then(function (data) { return api('recUploadChunk', { uploadId: b.uploadId, offset: pos, data: data }); })
+      return fuReadB64(file.slice(pos, pos + chunk)).then(function (data) { return call('recUploadChunk', { uploadId: b.uploadId, offset: pos, data: data }); })
         .catch(function (e) {
-          if (tries > 0 && !/expired|out of step|passcode|Too many/i.test(e.message || '')) { return recDelay(1500 * (4 - tries)).then(function () { return sendOne(tries - 1); }); }
+          if (tries > 0 && !/expired|out of step|passcode|code|Too many/i.test(e.message || '')) { return fuDelay(1500 * (4 - tries)).then(function () { return sendOne(tries - 1); }); }
           throw e;
         });
     }
     function loop() {
-      recProg('Uploading... ' + mb(pos) + ' of ' + mb(file.size) + ' MB (' + Math.round(pos * 100 / file.size) + '%)', pos * 100 / file.size);
+      prog(fuFmt(pos, file.size, pos / Math.max(1, (Date.now() - t0) / 1000)), pos * 100 / file.size);
       return sendOne(3).then(function (r) {
-        if (r.done) { recProg('Upload finished. Saving...', 100); return b.uploadId; }
+        if (r.done) { return b.uploadId; }
         var nx = typeof r.next === 'number' ? r.next : pos + chunk;
         if (nx <= pos && nx < file.size) { nx = pos + chunk; }
         pos = Math.min(nx, file.size);
@@ -1311,8 +1400,42 @@ function recUpload(file) {
     return loop();
   });
 }
+// call(action, payload) -> Promise of the answer's data; prog(text, percent). Resolves with the upload key to hand to recSave.
+function fuUpload(file, call, prog) {
+  function done(sess) {
+    prog('Upload finished. Checking the file...', 100);
+    function ask(n) { return call('recUploadDone', { uploadId: sess.uploadId }).catch(function (e) { if (n > 0 && /not finished/i.test(e.message || '')) { return fuDelay(2500).then(function () { return ask(n - 1); }); } throw e; }); }
+    return ask(4).then(function (r) { return r.key || sess.uploadId; });
+  }
+  return call('recUploadSession', { name: file.name, mime: file.type, size: file.size, origin: location.origin }).then(function (sess) {
+    if (!sess || !sess.sessionUrl) { throw new Error('no session'); }
+    return fuDirect(file, sess, prog).then(function () { return done(sess); });
+  }, function (e) {
+    if (/type is not supported|too large|empty|passcode|code is not|Too many/i.test(e.message || '')) { throw e; }   // real problems with the file or the login are shown as they are
+    var f = new Error('no direct session'); f.fallback = true; throw f;
+  }).catch(function (e) {
+    if (e && e.fallback) { prog('Using the standard upload...', 0); return fuChunked(file, call, prog).then(function (key) { prog('Upload finished. Saving...', 100); return key; }); }
+    throw e;
+  });
+}
+function recUpload(file) { return fuUpload(file, function (a, p) { return api(a, p); }, recProg); }
 window.addEventListener('beforeunload', function (e) { if (S.recBusy) { e.preventDefault(); e.returnValue = ''; } });
 Object.assign(A, {
+  upAdd: function () {
+    var name = $('upName').value.trim(); if (!name) { toast('Please type the person\'s name.', true); return; }
+    api('uploaderCreate', { name: name }, 'Creating the code...').then(function (r) { S.uploaders = r.uploaders || []; S.upNew = { name: r.name, code: r.code }; $('upName').value = ''; renderUploaders(); }).catch(fail);
+  },
+  upRevoke: function (d) {
+    var u = (S.uploaders || []).filter(function (x) { return x.id === d.id; })[0];
+    if (!confirm('Revoke the code for ' + (u ? u.name : 'this person') + '? It stops working straight away.')) { return; }
+    api('uploaderRevoke', { id: d.id }, 'Revoking...').then(function (r) { S.uploaders = r.uploaders || []; renderUploaders(); toast('Revoked.'); }).catch(fail);
+  },
+  upHide: function () { S.upNew = null; renderUploaders(); },
+  upCopy: function () {
+    if (!S.upNew) { return; }
+    var msg = 'Hello ' + S.upNew.name + ', to add a past recording please open ' + UP_SHORT + ' and enter this code: ' + S.upNew.code;
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(msg).then(function () { toast('Copied.'); }, function () { prompt('Copy this message:', msg); }); } else { prompt('Copy this message:', msg); }
+  },
   recSave: function () {
     if (S.recBusy) { return; }
     var date = $('rcDate').value, title = $('rcTitle').value.trim(), link = $('rcLink').value.trim(), file = $('rcFile').files && $('rcFile').files[0];

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narborough Road Sai Centre - Upload a recording</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="https://narboroughsaicentrebhajans.github.io/bhajan-planner/favicon.png">
+<style>
+  :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; --green:#2e7d32; --red:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--cream); color:var(--ink); line-height:1.4; font-size:16px; }
+  [hidden] { display:none !important; }
+  header { background:var(--saffron-dark); color:#fff; padding:12px 14px; text-align:center; }
+  header h1 { font-size:17px; margin:0; }
+  header img { display:block; margin:0 auto 6px; height:52px; width:auto; }
+  main { max-width:520px; margin:0 auto; padding:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  h2 { font-size:18px; margin:0 0 8px; color:var(--saffron-dark); }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  input, select { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid #d8c5ab; border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; }
+  .chk { display:flex; align-items:center; gap:8px; font-weight:500; }
+  .btn { font:inherit; font-weight:700; border:1px solid var(--saffron); background:var(--saffron); color:#fff; border-radius:10px; padding:12px 16px; cursor:pointer; width:100%; margin-top:14px; }
+  .btn.ghost { background:#fff; color:var(--saffron-dark); }
+  .btn:disabled { opacity:.5; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .err { color:var(--red); font-weight:600; margin-top:10px; } .ok { color:var(--green); font-weight:600; }
+  .rbar { height:10px; background:#f1e5d3; border-radius:6px; margin-top:6px; overflow:hidden; } .rbar i { display:block; height:100%; width:0; background:var(--saffron); transition:width .2s; }
+  .or { text-align:center; color:var(--muted); margin:10px 0 0; font-size:13px; }
+</style>
+</head>
+<body>
+<header><img src="https://narboroughsaicentrebhajans.github.io/bhajan-planner/emblem.webp" alt=""><h1>Narborough Road Sai Centre - Upload a recording</h1></header>
+<main>
+  <div class="card" id="loginCard">
+    <h2>Enter your upload code</h2>
+    <p class="small muted">This page is only for adding past recordings. Your code was given to you by the centre.</p>
+    <label for="code">Upload code</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+    <label class="chk"><input type="checkbox" id="remember"> Remember me on this device</label>
+    <button class="btn" id="go">Continue</button>
+    <div class="err" id="loginErr" hidden></div>
+  </div>
+  <div id="formCard" hidden>
+    <div class="card">
+      <h2 id="hello">Add a recording</h2>
+      <label for="pick">Which Thursday?</label>
+      <select id="pick"></select>
+      <label for="date">Or choose another date</label>
+      <input type="date" id="date">
+      <label for="title">Title or notes (optional)</label>
+      <input id="title" maxlength="200" placeholder="e.g. Bhajans with the youth group">
+      <label for="file">Audio or video file <span class="muted small">(up to 1 GB)</span></label>
+      <input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac,.mp4,.mov,.m4v,.webm">
+      <div class="or">or</div>
+      <label for="link">Paste a link (YouTube, Google Drive or any web page)</label>
+      <input id="link" type="url" placeholder="https://...">
+      <div id="prog" class="small" hidden style="margin-top:12px"><span id="progTxt"></span><div class="rbar"><i id="progBar"></i></div></div>
+      <button class="btn" id="send">Upload</button>
+      <div class="err" id="sendErr" hidden></div>
+      <div class="ok" id="sendOk" hidden></div>
+    </div>
+    <button class="btn ghost" id="out">Use a different code</button>
+  </div>
+</main>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbyfEQzO4XhQ1TghgSs2DTZvbVa5BWqk6loSX5IqLiRbJuXGVIXXdavoQt9jRbbSHhq0/exec';
+var $ = function (id) { return document.getElementById(id); };
+var CODE = '', busy = false;
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+// one call to the server. Works from this page and from the same page opened inside the old Google link.
+function up(action, payload) {
+  if (window.google && google.script && google.script.run) {
+    return new Promise(function (resolve, reject) {
+      google.script.run.withSuccessHandler(function (r) { if (r && r.ok) { resolve(r.data); } else { reject(new Error((r && r.error) || 'Something went wrong')); } })
+        .withFailureHandler(function (e) { reject(new Error((e && e.message) || 'Could not reach the server')); }).uploader(CODE, action, payload || {});
+    });
+  }
+  var ctl = (typeof AbortController === 'function') ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 120000) : null;
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn: 'uploader', args: [CODE, action, payload || {}] }), signal: ctl ? ctl.signal : undefined })
+    .then(function (res) { if (tm) { clearTimeout(tm); } if (!res.ok) { throw new Error('Could not reach the server (' + res.status + ')'); } return res.text(); },
+      function () { if (tm) { clearTimeout(tm); } throw new Error('Could not reach the server. Please check your connection.'); })
+    .then(function (t) { var r; try { r = JSON.parse(t); } catch (e) { throw new Error('The server sent an unexpected reply. Please try again.'); } if (r && r.ok) { return r.data; } throw new Error((r && r.error) || 'Something went wrong'); });
+}
+// ---- FAST UPLOAD: the browser sends the file straight to Drive in big resumable pieces. If that is not possible it falls back to the older 3 MB route through the server. ----
+function fuDelay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function fuMB(n) { return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1); }
+function fuFmt(sent, total, bps, label) {
+  var left = bps > 0 ? Math.max(0, Math.round((total - sent) / bps)) : 0;
+  return (label || 'Uploading') + '... ' + fuMB(sent) + ' of ' + fuMB(total) + ' MB (' + Math.floor(sent * 100 / total) + '%)' + (bps > 0 ? ' - ' + (bps / 1048576).toFixed(1) + ' MB/s' + (left ? ', about ' + (left >= 90 ? Math.round(left / 60) + ' min' : left + ' s') + ' left' : '') : '');
+}
+// one PUT to the Drive session address. Resolves {status, range, text}; status 0 = the network failed (or the browser was refused).
+function fuPut(url, headers, body, onUp) {
+  return new Promise(function (resolve) {
+    var x = new XMLHttpRequest();
+    x.open('PUT', url);
+    Object.keys(headers).forEach(function (k) { x.setRequestHeader(k, headers[k]); });
+    if (onUp && x.upload) { x.upload.onprogress = function (e) { onUp(e.loaded); }; }
+    x.onload = function () { resolve({ status: x.status, range: x.getResponseHeader('Range') || '', text: x.responseText || '' }); };
+    x.onerror = x.ontimeout = x.onabort = function () { resolve({ status: 0, range: '', text: '' }); };
+    x.send(body || null);
+  });
+}
+function fuNext(range, dflt) { var m = /bytes=0-(\d+)/.exec(range || ''); return m ? Number(m[1]) + 1 : dflt; }
+// sess = { sessionUrl, chunk }. Resolves when Drive has the whole file. Throws an error with .fallback = true when the browser cannot talk to Drive at all.
+function fuDirect(file, sess, prog) {
+  var size = file.size, chunk = Math.max(262144, Math.floor((sess.chunk || 16777216) / 262144) * 262144), pos = 0, t0 = Date.now(), win = [];
+  function speed(sent) {
+    var now = Date.now(); win.push([now, sent]); while (win.length > 2 && now - win[0][0] > 6000) { win.shift(); }
+    var a = win[0], dt = (now - a[0]) / 1000; return dt > 0.4 ? (sent - a[1]) / dt : (sent / Math.max(0.5, (now - t0) / 1000));
+  }
+  function report(sent) { prog(fuFmt(Math.min(sent, size), size, speed(sent)), Math.min(sent, size) * 100 / size); }
+  function resync() {
+    return fuPut(sess.sessionUrl, { 'Content-Range': 'bytes */' + size }, null).then(function (r) {
+      if (r.status === 200 || r.status === 201) { pos = size; return true; }
+      if (r.status === 308) { pos = fuNext(r.range, pos); return false; }
+      return false;
+    });
+  }
+  function sendPiece() {
+    var end = Math.min(pos + chunk, size) - 1, tries = 0, base = pos;
+    function attempt() {
+      return fuPut(sess.sessionUrl, { 'Content-Range': 'bytes ' + pos + '-' + end + '/' + size }, file.slice(pos, end + 1), function (l) { report(base + l); }).then(function (r) {
+        if (r.status === 200 || r.status === 201) { pos = size; return; }
+        if (r.status === 308) { pos = Math.max(pos, fuNext(r.range, end + 1)); return; }
+        if (r.status === 404 || r.status === 410) { var e1 = new Error('The upload session expired. Please start again.'); e1.fatal = true; throw e1; }
+        tries++;
+        if (r.status === 0 && base === 0 && started === false && tries >= 2) { var e2 = new Error('direct upload blocked'); e2.fallback = true; throw e2; }
+        if (tries > 6 || (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429)) { var e3 = new Error('Drive stopped the upload (' + r.status + '). Please try again.'); e3.fatal = true; throw e3; }
+        prog('Connection problem - retrying (' + tries + ')...', base * 100 / size);
+        return fuDelay(Math.min(20000, 1000 * Math.pow(2, tries - 1))).then(resync).then(function (finished) { if (finished || pos > base) { return; } return attempt(); });
+      });
+    }
+    return attempt();
+  }
+  var started = false;
+  function loop() {
+    if (pos >= size) { return Promise.resolve(); }
+    return sendPiece().then(function () { started = true; return loop(); });
+  }
+  prog('Starting the upload...', 0);
+  return loop();
+}
+// the older route: 3 MB pieces through the server, one after the other
+function fuReadB64(blob) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = function () { reject(new Error('Could not read the file. Please choose it again.')); };
+    fr.readAsDataURL(blob);
+  });
+}
+function fuChunked(file, call, prog) {
+  var t0 = Date.now();
+  return call('recUploadBegin', { name: file.name, mime: file.type, size: file.size }).then(function (b) {
+    var chunk = b.chunk || 3145728, pos = 0;
+    function sendOne(tries) {
+      return fuReadB64(file.slice(pos, pos + chunk)).then(function (data) { return call('recUploadChunk', { uploadId: b.uploadId, offset: pos, data: data }); })
+        .catch(function (e) {
+          if (tries > 0 && !/expired|out of step|passcode|code|Too many/i.test(e.message || '')) { return fuDelay(1500 * (4 - tries)).then(function () { return sendOne(tries - 1); }); }
+          throw e;
+        });
+    }
+    function loop() {
+      prog(fuFmt(pos, file.size, pos / Math.max(1, (Date.now() - t0) / 1000)), pos * 100 / file.size);
+      return sendOne(3).then(function (r) {
+        if (r.done) { return b.uploadId; }
+        var nx = typeof r.next === 'number' ? r.next : pos + chunk;
+        if (nx <= pos && nx < file.size) { nx = pos + chunk; }
+        pos = Math.min(nx, file.size);
+        if (pos >= file.size) { throw new Error('The upload did not finish. Please try again.'); }
+        return loop();
+      });
+    }
+    return loop();
+  });
+}
+// call(action, payload) -> Promise of the answer's data; prog(text, percent). Resolves with the upload key to hand to recSave.
+function fuUpload(file, call, prog) {
+  function done(sess) {
+    prog('Upload finished. Checking the file...', 100);
+    function ask(n) { return call('recUploadDone', { uploadId: sess.uploadId }).catch(function (e) { if (n > 0 && /not finished/i.test(e.message || '')) { return fuDelay(2500).then(function () { return ask(n - 1); }); } throw e; }); }
+    return ask(4).then(function (r) { return r.key || sess.uploadId; });
+  }
+  return call('recUploadSession', { name: file.name, mime: file.type, size: file.size, origin: location.origin }).then(function (sess) {
+    if (!sess || !sess.sessionUrl) { throw new Error('no session'); }
+    return fuDirect(file, sess, prog).then(function () { return done(sess); });
+  }, function (e) {
+    if (/type is not supported|too large|empty|passcode|code is not|Too many/i.test(e.message || '')) { throw e; }   // real problems with the file or the login are shown as they are
+    var f = new Error('no direct session'); f.fallback = true; throw f;
+  }).catch(function (e) {
+    if (e && e.fallback) { prog('Using the standard upload...', 0); return fuChunked(file, call, prog).then(function (key) { prog('Upload finished. Saving...', 100); return key; }); }
+    throw e;
+  });
+}
+
+function p2(x) { return (x < 10 ? '0' : '') + x; }
+function ymd(t) { var d = new Date(t); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+function londonToday() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return ymd(Date.now()); } }
+function lastThursday() { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(londonToday()), t = Date.UTC(+m[1], +m[2] - 1, +m[3]); return t - ((new Date(t).getUTCDay() + 3) % 7) * 86400000; }
+function niceDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) { return s; } var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+function fillPick() {
+  var t0 = lastThursday(), h = '<option value="">Another date (use the box below)</option>';
+  for (var i = 0; i < 12; i++) { var d = ymd(t0 - i * 7 * 86400000); h += '<option value="' + d + '">' + esc(niceDate(d)) + '</option>'; }
+  $('pick').innerHTML = h; $('pick').value = ymd(t0); $('date').value = ymd(t0);
+}
+$('pick').addEventListener('change', function () { if ($('pick').value) { $('date').value = $('pick').value; } });
+$('date').addEventListener('change', function () { var v = $('date').value, o = Array.prototype.some.call($('pick').options, function (x) { return x.value === v; }); $('pick').value = o ? v : ''; });
+function show(id, txt) { var e = $(id); e.hidden = !txt; e.textContent = txt || ''; }
+function prog(txt, pct) { $('prog').hidden = !txt; $('progTxt').textContent = txt || ''; $('progBar').style.width = (pct || 0) + '%'; }
+function enter(name) { $('loginCard').hidden = true; $('formCard').hidden = false; $('hello').textContent = 'Hello ' + name + ' - add a recording'; fillPick(); }
+function login(code, quiet) {
+  CODE = code; show('loginErr', '');
+  $('go').disabled = true;
+  return up('check', {}).then(function (r) {
+    if ($('remember').checked || quiet) { try { localStorage.setItem('nrscUpCode', code); } catch (e) { /* private mode */ } }
+    enter(r.name);
+  }).catch(function (e) { CODE = ''; if (quiet) { try { localStorage.removeItem('nrscUpCode'); } catch (e2) { /* ignore */ } } else { show('loginErr', e.message); } })
+    .then(function () { $('go').disabled = false; });
+}
+$('go').addEventListener('click', function () { var c = $('code').value.trim(); if (!c) { show('loginErr', 'Please type your code.'); return; } login(c, false); });
+$('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('go').click(); } });
+$('out').addEventListener('click', function () { if (busy) { return; } CODE = ''; try { localStorage.removeItem('nrscUpCode'); } catch (e) { /* ignore */ } $('formCard').hidden = true; $('loginCard').hidden = false; $('code').value = ''; show('sendOk', ''); show('sendErr', ''); });
+window.addEventListener('beforeunload', function (e) { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+$('send').addEventListener('click', function () {
+  if (busy) { return; }
+  var date = $('date').value, title = $('title').value.trim(), link = $('link').value.trim(), file = $('file').files && $('file').files[0];
+  show('sendErr', ''); show('sendOk', '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { show('sendErr', 'Please choose the date.'); return; }
+  if (!file && !link) { show('sendErr', 'Please choose a file to upload, or paste a link.'); return; }
+  if (file && link) { show('sendErr', 'Please use either a file or a link, not both.'); return; }
+  busy = true; $('send').disabled = true;
+  var t0 = Date.now();
+  var step = file ? fuUpload(file, up, prog) : Promise.resolve('');
+  step.then(function (key) {
+    var p = { date: date, title: title };
+    if (key) { p.uploadKey = key; } else { p.link = link; }
+    return up('recSave', p);
+  }).then(function (r) {
+    var secs = Math.round((Date.now() - t0) / 1000);
+    prog('');
+    show('sendOk', 'Thank you - the recording for ' + niceDate(date) + ' is saved and members can now listen to it.' + (r && r.warn ? ' ' + r.warn : '') + (file ? ' (' + (file.size / 1048576).toFixed(0) + ' MB in ' + secs + ' s)' : ''));
+    $('file').value = ''; $('link').value = ''; $('title').value = '';
+  }).catch(function (e) { prog(''); show('sendErr', e.message || 'Something went wrong. Please try again.'); })
+    .then(function () { busy = false; $('send').disabled = false; });
+});
+(function () { var c = ''; try { c = localStorage.getItem('nrscUpCode') || ''; } catch (e) { /* ignore */ } if (c) { $('remember').checked = true; login(c, true); } })();
+</script>
+</body>
+</html>
