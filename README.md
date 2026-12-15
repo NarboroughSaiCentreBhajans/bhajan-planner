@@ -16,3 +16,7 @@ This folder is the standalone members' page (`index.html`, plus an empty `.nojek
 - upload.html is the page for people who may only add past recordings. They enter a personal code (created in admin > Settings > Uploader access; shown once, stored only as a salted hash on the server) and can upload a file or paste a link. It cannot reach admin, lists, submissions or keys.
 - Files go straight from the browser to Drive in 16 MB resumable pieces (the server only creates the session), with automatic retry/resume and a progress bar. If that is not possible it falls back to the older 3 MB route through Apps Script.
 - Short link: https://is.gd/nrscrecordings
+
+## Names members can see
+- Published lists ("This week") show first names only. If two different singers on the same list share a first name, the first letter of the surname is added ("Priya S", "Priya T"), and more letters if those clash too. This is done on the server (Code.gs, weekShortNames_), so surnames are never in any public answer. library.json, history.json, speeds.json and lyrics/ carry no names at all.
+- Members still give first name + surname when submitting and for My bhajans (the full-name match is unchanged). Admin views keep full names.
