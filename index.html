@@ -52,6 +52,14 @@
   .tabs button { flex:1; margin:0; padding:10px 6px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:10px; }
   .tabs button.on { background:var(--saffron); color:#fff; }
   .lylist .it { display:block; width:100%; text-align:left; background:#fff; color:var(--ink); border:0; border-bottom:1px solid var(--line); border-radius:0; margin:0; padding:12px 4px; font-weight:600; font-size:16px; cursor:pointer; }
+  .lyfilters { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px; }
+  .lyfilters select { padding:9px 10px; font-size:15px; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+  .chip { display:inline-block; font-size:12px; font-weight:600; line-height:1.3; padding:2px 9px; border-radius:999px; background:#f6ead8; color:var(--saffron-dark); }
+  .chip.lang { background:#eef0f4; color:#4a5568; }
+  .chip.soon { background:#f1f1f1; color:#777; font-weight:400; }
+  .chip.Slow { background:#e6f1fb; color:#1b5a94; } .chip.Medium { background:#fff0d6; color:#8a5a00; } .chip.Fast { background:#fde8e6; color:#9b2118; }
+  .rmeta .chips { margin-top:0; }
   .lylist .it small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
   .readbar { display:flex; justify-content:space-between; align-items:center; }
   .sz { width:auto; margin:0 0 0 6px; padding:6px 12px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:8px; }
@@ -184,7 +192,9 @@
 <div id="viewLyrics" style="display:none">
     <div class="card">
       <div id="lyListWrap">
-        <input id="lySearch" type="search" placeholder="Search by title, first line or deity..." autocomplete="off">
+        <input id="lySearch" type="search" placeholder="Search by title, first line or deity..." autocomplete="off" aria-label="Search bhajans">
+        <div class="lyfilters"><select id="lyDeity" aria-label="Filter by deity"><option value="">All deities</option></select>
+          <select id="lySpeed" aria-label="Filter by speed" disabled><option value="">All speeds</option><option value="Slow">Slow</option><option value="Medium">Medium</option><option value="Fast">Fast</option><option value="none">Speed not set</option></select></div>
         <div id="lyList" class="lylist"></div>
       </div>
       <div id="lyReader" style="display:none">
@@ -724,30 +734,66 @@
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
 
   function emptyMsg(parent, big, msg) { parent.textContent = ''; var d = el('div', 'empty'); d.appendChild(el('div', 'big', big)); d.appendChild(el('div', '', msg)); parent.appendChild(d); }
+  // ----- Lyrics tab: deity / language / speed chips and the Deity and Speed filters. Speed comes from publicHistory (the same quiet call the History tab uses). -----
+  var lyShown = 40, lyHistAsked = false, lyDeityFor = null, lyCur = null;
+  function deitiesOf(s) { return String(s || '').split(/\s*[,;\/]\s*/).filter(Boolean); }
+  function chipsEl(deity, language, speed, soon) {
+    var w = el('span', 'chips');
+    deitiesOf(deity).forEach(function (d) { w.appendChild(el('span', 'chip', d)); });
+    if (language) { w.appendChild(el('span', 'chip lang', language)); }
+    if (speed) { w.appendChild(el('span', 'chip ' + speed, speed)); }
+    if (soon) { w.appendChild(el('span', 'chip soon', 'lyrics coming soon')); }
+    return w;
+  }
+  function lyListVisible() { return $('viewLyrics').style.display !== 'none' && $('lyListWrap').style.display !== 'none'; }
+  function lyNeedHist() {
+    if (hist) { $('lySpeed').disabled = false; return; }
+    if (lyHistAsked) { return; }
+    lyHistAsked = true;
+    loadHistory(function (err) {
+      if (err) { lyHistAsked = false; return; }   // an older server without publicHistory: no speeds, the Speed filter stays off
+      $('lySpeed').disabled = false;
+      if (lyListVisible()) { renderLyList(); }
+      if ($('lyReader').style.display !== 'none' && lyCur) { lyShowMeta(); }
+    });
+  }
+  function fillLyDeities() {
+    if (lyDeityFor === lib) { return; }
+    lyDeityFor = lib;
+    var cnt = {}, label = {};
+    lib.forEach(function (b) { deitiesOf(b.deity).forEach(function (d) { var k = d.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; if (!label[k]) { label[k] = d; } }); });
+    var sel = $('lyDeity'), cur = sel.value; sel.textContent = '';
+    var o0 = el('option', '', 'All deities'); o0.value = ''; sel.appendChild(o0);
+    Object.keys(cnt).sort().forEach(function (k) { var o = el('option', '', label[k] + ' (' + cnt[k] + ')'); o.value = k; sel.appendChild(o); });
+    sel.value = cur;
+  }
   function renderLyList() {
     var box = $('lyList');
     if (!lib) { box.textContent = 'Loading...'; loadIndex(function (err) { if (err) { box.textContent = "Sorry, the lyrics couldn't be loaded. Please try again."; } else { renderLyList(); } }); return; }
-    var q = $('lySearch').value; box.textContent = '';
+    fillLyDeities(); lyNeedHist();
+    var q = $('lySearch').value, dv = $('lyDeity').value, sv = $('lySpeed').value; box.textContent = '';
     if (!lib.length) { emptyMsg(box, '\uD83D\uDCD6', 'No bhajans have been added yet.'); return; }
-    var items, total;
-    if (strip(q)) { var r = search(q, 40); items = r.items; total = r.total; } else { items = lib.slice(0, 40); total = lib.length; }
+    var items = strip(q) ? search(q, 100000).items : lib;
+    if (dv) { items = items.filter(function (b) { return deitiesOf(b.deity).some(function (d) { return d.toLowerCase() === dv; }); }); }
+    if (sv) { items = items.filter(function (b) { var s = speedOf(b.id); return sv === 'none' ? !s : s === sv; }); }
     if (!items.length) { emptyMsg(box, '\uD83D\uDD0D', 'No bhajans match your search.'); return; }
-    items.forEach(function (b) {
+    box.appendChild(el('div', 'hicount', 'Showing ' + Math.min(lyShown, items.length) + ' of ' + items.length + ' bhajans'));
+    items.slice(0, lyShown).forEach(function (b) {
       var btn = el('button', 'it', b.title); btn.type = 'button';
-      var meta = [b.deity, b.language].filter(Boolean).join(' \u00B7 ') + (b.hasLyrics ? '' : ((b.deity || b.language) ? ' \u00B7 ' : '') + 'lyrics coming soon');
-      if (meta) { btn.appendChild(el('small', '', meta)); }
+      btn.appendChild(chipsEl(b.deity, b.language, speedOf(b.id), !b.hasLyrics));
       btn.addEventListener('click', function () { openLyric(b.id); });
       box.appendChild(btn);
     });
-    if (total > items.length) { box.appendChild(el('div', 'empty', (strip(q) ? 'Showing ' + items.length + ' of ' + total + '. ' : lib.length + ' bhajans in the library. ') + 'Type in the box above to find a bhajan.')); }
+    if (items.length > lyShown) { var more = el('button', 'himore', 'Show more (' + (items.length - lyShown) + ' left)'); more.type = 'button'; more.addEventListener('click', function () { lyShown += 40; renderLyList(); }); box.appendChild(more); }
   }
-  $('lySearch').addEventListener('input', renderLyList);
+  ['lySearch', 'lyDeity', 'lySpeed'].forEach(function (id) { $(id).addEventListener(id === 'lySearch' ? 'input' : 'change', function () { lyShown = 40; renderLyList(); }); });
+  function lyShowMeta() { var m = $('lyMeta'); m.textContent = ''; if (lyCur) { m.appendChild(chipsEl(lyCur.deity, lyCur.language, speedOf(lyCur.id))); } }
   function openLyric(id) {
-    $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block';
+    $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null;
     $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
     call('publicBhajan', [id]).then(function (r) {
       $('lyTitle').textContent = r.title;
-      $('lyMeta').textContent = [r.deity, r.language].filter(Boolean).join(' \u00B7 ');
+      lyCur = { id: id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist();
       $('lyText').textContent = r.lyrics || 'The lyrics for this bhajan have not been added yet.';
       if (r.meaning) { $('lyMeaning').textContent = r.meaning; $('lyMeaningWrap').style.display = 'block'; }
       applySize(); window.scrollTo(0, 0);
