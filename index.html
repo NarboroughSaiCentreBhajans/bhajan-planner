@@ -353,10 +353,21 @@
     box.textContent = '';
     lyStanzas(text).forEach(function (s) { box.appendChild(el('div', 'stz', s.join('\n'))); });
   }
+  // ----- spelling-tolerant search: both the typed text and the library text are folded to a rough "sound" key, so shambo = Shambho, shiv = Shiva, krsna = Krishna, sairam = Sai Ram -----
+  function phonWord(w) {
+    w = w.replace(/x/g, 'ks').replace(/z/g, 'j').replace(/q/g, 'k').replace(/w/g, 'v');
+    w = w.replace(/([bcdgjkpstz])h/g, '$1');   // bh dh gh jh kh ph sh th ch -> b d g j k p s t c
+    w = w.replace(/c/g, 'k').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/y/g, 'i');
+    w = w.replace(/(.)\1+/g, '$1');            // rr ll nn aa ... -> single
+    w = w.replace(/ri(?=[^aeiou])/g, 'r');     // Krishna / Krsna
+    if (w.length > 3 && w.charAt(w.length - 1) === 'a') { w = w.slice(0, -1); }   // Shiva / Shiv, Rama / Ram
+    return w;
+  }
+  function phon(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(phonWord).join(' '); }
   function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   function okKey(v) { v = String(v || ''); return /^[A-G]#?$/.test(v) ? v : ''; }   // western note names only; anything else is shown as missing
   function buildLib(items) {
-    return items.map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, gents: okKey(x.g), ladies: okKey(x.k), nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; });
+    return items.map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, gents: okKey(x.g), ladies: okKey(x.k), nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l), pt: phon(x.t), pall: phon(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; }).map(function (b) { b.pns = b.pall.replace(/ /g, ''); return b; });
   }
   function flushLib(err) { var w = libWaiters; libWaiters = []; w.forEach(function (fn) { if (err) { fn(true); } else { fn(); } }); }
   function cacheObj() { try { var c = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); return c && Array.isArray(c.items) && c.items.length ? c : null; } catch (e) { return null; } }
@@ -398,14 +409,18 @@
   function search(q, limit) {
     var toks = strip(q).split(' ').filter(Boolean);
     if (!toks.length) { return []; }
+    var ptoks = phon(q).split(' ').filter(Boolean), full = toks.join(' '), pfull = ptoks.join(' ');
     var out = [];
     for (var i = 0; i < lib.length; i++) {
-      var b = lib[i], ok = true, score = 3;
-      for (var j = 0; j < toks.length; j++) { if (b.nall.indexOf(toks[j]) < 0) { ok = false; break; } }
-      if (!ok) { continue; }
-      var full = toks.join(' ');
-      if (b.nt.indexOf(full) === 0) { score = 0; } else if (b.nt.indexOf(' ' + full) >= 0) { score = 1; } else if (b.nt.indexOf(full) >= 0) { score = 2; }
-      out.push([score, i]);
+      var b = lib[i], ok = true, score = 3, j;
+      for (j = 0; j < toks.length; j++) { if (b.nall.indexOf(toks[j]) < 0) { ok = false; break; } }
+      if (ok) {   // exact spelling first
+        if (b.nt.indexOf(full) === 0) { score = 0; } else if (b.nt.indexOf(' ' + full) >= 0) { score = 1; } else if (b.nt.indexOf(full) >= 0) { score = 2; }
+        out.push([score, i]); continue;
+      }
+      ok = ptoks.length > 0;   // then the same sound: every typed word must be inside the bhajan's text (or inside it with the spaces removed, so "sairam" finds "Sai Ram")
+      for (j = 0; j < ptoks.length && ok; j++) { if (b.pall.indexOf(ptoks[j]) < 0 && !(ptoks[j].length >= 4 && b.pns.indexOf(ptoks[j]) >= 0)) { ok = false; } }
+      if (ok) { score = 4 + (b.pt.indexOf(pfull) === 0 ? 0 : (b.pt.indexOf(' ' + pfull) >= 0 ? 1 : (b.pt.indexOf(pfull) >= 0 ? 2 : 3))); out.push([score, i]); }
     }
     out.sort(function (a, c) { return a[0] - c[0] || a[1] - c[1]; });
     return { total: out.length, items: out.slice(0, limit).map(function (x) { return lib[x[1]]; }) };

@@ -265,6 +265,19 @@ var S = { texts: {}, pass: '', data: null, bh: {}, singerBy: {}, sk: {}, draft: 
 // ---------- helpers ----------
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+// ----- spelling-tolerant search: both the typed text and the library text are folded to a rough "sound" key, so shambo = Shambho, shiv = Shiva, krsna = Krishna, sairam = Sai Ram -----
+function phonWord(w) {
+  w = w.replace(/x/g, 'ks').replace(/z/g, 'j').replace(/q/g, 'k').replace(/w/g, 'v');
+  w = w.replace(/([bcdgjkpstz])h/g, '$1');   // bh dh gh jh kh ph sh th ch -> b d g j k p s t c
+  w = w.replace(/c/g, 'k').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/y/g, 'i');
+  w = w.replace(/(.)\1+/g, '$1');            // rr ll nn aa ... -> single
+  w = w.replace(/ri(?=[^aeiou])/g, 'r');     // Krishna / Krsna
+  if (w.length > 3 && w.charAt(w.length - 1) === 'a') { w = w.slice(0, -1); }   // Shiva / Shiv, Rama / Ram
+  return w;
+}
+function phon(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(phonWord).join(' '); }
+function pkey(s) { return phon(s).replace(/ /g, ''); }
+function bpk(b) { return b._pk || (b._pk = pkey(b.title)); }
 function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
 function kn(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
 function todayStr() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -576,9 +589,9 @@ function subById(id) { return S.data.submissions.filter(function (x) { return x.
 
 // ---------- LIBRARY ----------
 function renderLibrary() {
-  var q = norm($('lq').value), dd = $('ldeity').value, lg = $('llang').value, sh = kn($('lshr').value), nl = $('lnolyr').checked, sort = $('lsort').value, spd = $('lspeed').value;
+  var q = norm($('lq').value), pq = pkey($('lq').value), dd = $('ldeity').value, lg = $('llang').value, sh = kn($('lshr').value), nl = $('lnolyr').checked, sort = $('lsort').value, spd = $('lspeed').value;
   var arr = S.data.bhajans.filter(function (b) {
-    if (q && norm(b.title).indexOf(q) < 0) { return false; }
+    if (q && norm(b.title).indexOf(q) < 0 && bpk(b).indexOf(pq) < 0) { return false; }
     if (dd && kn(b.deity) !== kn(dd)) { return false; }
     if (lg && kn(b.language) !== kn(lg)) { return false; }
     if (sh && kn(b.refGents) !== sh && kn(b.refLadies) !== sh) { return false; }
@@ -780,8 +793,8 @@ function pickRow(b) {
     '<button class="btn small ' + (added ? 'ghost' : 'primary') + '" data-act="addToDraft" data-id="' + esc(b.id) + '">' + (added ? 'Added +' : 'Add') + '</button></div>';
 }
 function renderPicker() {
-  var q = norm($('pq').value);
-  var res = S.data.bhajans.filter(function (b) { return !q || norm(b.title).indexOf(q) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title); });
+  var q = norm($('pq').value), pq = pkey($('pq').value);
+  var res = S.data.bhajans.filter(function (b) { return !q || norm(b.title).indexOf(q) >= 0 || bpk(b).indexOf(pq) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title); });
   $('pickResults').innerHTML = res.slice(0, 30).map(pickRow).join('') + (res.length > 30 ? '<div class="muted small">Showing 30 of ' + res.length + '. Type to narrow down.</div>' : '') + (res.length ? '' : '<div class="muted">No matches.</div>');
   $('suggestResults').innerHTML = S.sugg.length ? S.sugg.map(function (id) { return S.bh[id] ? pickRow(S.bh[id]) : ''; }).join('') : '<div class="muted small" style="margin-top:8px">Tap "Suggest / shuffle". Bhajans never sung come first, then the ones not sung for longest.</div>';
 }
