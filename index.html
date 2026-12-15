@@ -106,8 +106,11 @@
   <div id="viewSubmit">
   <div class="card" id="formCard">
     <form id="f" autocomplete="off" novalidate>
-      <label for="name">Your name</label>
-      <input id="name" name="name" type="text" autocomplete="name" maxlength="100" required>
+      <label for="fname">First name</label>
+      <input id="fname" type="text" autocomplete="given-name" maxlength="50" required>
+      <label for="lname">Surname</label>
+      <input id="lname" type="text" autocomplete="family-name" maxlength="50" required>
+      <input id="name" name="name" type="hidden">
 
       <h2 id="formHead">Please pick 3 bhajans for this Thursday</h2>
       <div class="hint">Choose your 1st, 2nd and 3rd choice. All three are needed, and you can add more if you like.</div>
@@ -194,8 +197,8 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt !== undefined) { e.textContent = txt; } return e; }
 
   // ----- remember only this person's own name, on their own phone -----
-  function loadMe() { try { var me = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); if (me.name) { $('name').value = me.name; } } catch (e) { /* storage not available: fine */ } }
-  function saveMe() { try { localStorage.setItem(LS_KEY, JSON.stringify({ name: $('name').value.trim() })); } catch (e) { /* ignore */ } }
+  function loadMe() { try { var me = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); if (me.first || me.last) { $('fname').value = me.first || ''; $('lname').value = me.last || ''; } else if (me.name) { var sp = me.name.split(' '); $('fname').value = sp.shift(); $('lname').value = sp.join(' '); } } catch (e) { /* storage not available: fine */ } }
+  function saveMe() { try { localStorage.setItem(LS_KEY, JSON.stringify({ first: $('fname').value.trim(), last: $('lname').value.trim() })); } catch (e) { /* ignore */ } }
   function showErr(msg) { var e = $('err'); e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
 
   // ----- talking to the server -----
@@ -531,8 +534,11 @@
   }
   function submit(skipAudio) {
     showErr('');
-    var name = $('name').value.trim();
-    if (!name) { showErr('Please enter your name.'); $('name').focus(); return; }
+    var fn = $('fname').value.trim().replace(/\s+/g, ' '), ln = $('lname').value.trim().replace(/\s+/g, ' ');
+    if (!fn) { showErr('Please enter your first name.'); $('fname').focus(); return; }
+    if (!ln) { showErr('Please enter your surname, so we can tell people with the same first name apart.'); $('lname').focus(); return; }
+    $('name').value = fn + ' ' + ln;
+    var name = $('name').value;
     var picks = [], seen = {};
     for (var i = 0; i < slots.length; i++) {
       var p = slots[i].collect();
@@ -562,9 +568,9 @@
   $('sendPlain').addEventListener('click', function () { submit(true); });
 
   $('again').addEventListener('click', function () {
-    var keep = $('name').value;
+    var keep = $('name').value, keepF = $('fname').value, keepL = $('lname').value;
     f.reset(); resetSlots(); showErr('');
-    $('name').value = keep;
+    $('name').value = keep; $('fname').value = keepF; $('lname').value = keepL;
     $('thanks').style.display = 'none'; $('formCard').style.display = 'block';
   });
   $('forget').addEventListener('click', function () {
