@@ -145,7 +145,7 @@
   .recbtns .play { background:var(--saffron); color:#fff; } .recbtns .openl { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); }
   .recframe { width:100%; border:0; border-radius:10px; margin-top:10px; background:#f3ece0; display:block; }
   .recframe.yt { aspect-ratio:16/9; height:auto; } .recframe.dr { height:260px; }
-  /* My bhajans */
+  /* My bhajans + practice stars */
   .mbwho { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .mbwho .link { margin-top:0; white-space:nowrap; }
   .mbstats { color:var(--muted); font-size:14px; margin:2px 0 10px; }
@@ -154,12 +154,26 @@
   .mbrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 2px; border-top:1px solid var(--line); }
   .mbrow .mbt { font-weight:700; color:var(--ink); }
   .mbrow .mbd { color:var(--muted); font-size:13px; }
+  .mbrow .mbgo { background:none; border:0; padding:0; margin:0; width:auto; text-align:left; font-weight:700; font-size:16px; color:var(--saffron-dark); cursor:pointer; border-radius:0; }
   .mbkey { flex:0 0 auto; min-width:44px; text-align:center; font-weight:800; color:var(--saffron-dark); background:#f6ead8; border-radius:10px; padding:5px 10px; font-size:16px; }
   .mbkey.none { color:var(--muted); font-weight:500; background:#f4efe8; }
   .mbchk { display:flex; align-items:center; gap:8px; font-weight:500; margin-top:12px; }
   .mbchk input { width:auto; }
   #mbPin, #mbPin2 { letter-spacing:6px; text-align:center; font-size:22px; max-width:170px; }
   .mbnote { background:#fff8ee; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:12px; font-size:14px; }
+  .mbh { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--saffron-dark); margin:18px 0 2px; padding-top:12px; border-top:1px solid var(--line); }
+  .mbh:first-of-type { border-top:0; padding-top:0; margin-top:6px; }
+  .mbempty { color:var(--muted); font-size:14px; padding:8px 2px; }
+  .star { background:none; border:0; color:var(--saffron); width:44px; height:44px; margin:0; padding:0; font-size:27px; line-height:1; border-radius:10px; cursor:pointer; flex:0 0 auto; }
+  .star.on { color:var(--saffron-dark); }
+  .star:focus-visible { outline:2px solid var(--saffron); }
+  .itw { position:relative; }
+  .itw .star { position:absolute; right:0; top:8px; }
+  .lylist .itw .it { padding-right:50px; }
+  .rtrow { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
+  .rtrow .rtitle { flex:1; }
+  .rtrow .star { margin-top:2px; }
+  #mbToast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2b2118; color:#fff; padding:10px 16px; border-radius:12px; font-size:14px; z-index:50; max-width:90%; text-align:center; display:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
@@ -232,7 +246,7 @@
           <button type="button" class="link" id="lyBack">&larr; All bhajans</button>
           <span><button type="button" class="sz" id="szDown" aria-label="Smaller text">A-</button><button type="button" class="sz" id="szUp" aria-label="Larger text">A+</button></span>
         </div>
-        <h2 class="rtitle" id="lyTitle"></h2>
+        <div class="rtrow"><h2 class="rtitle" id="lyTitle"></h2><button type="button" class="star" id="lyStar" data-id="" aria-label="Add to my practice list"></button></div>
         <div class="rmeta" id="lyMeta"></div>
         <div class="lyrics" id="lyText"></div>
         <div id="lyMeaningWrap" style="display:none"><h3>Meaning</h3><div class="lyrics meaning" id="lyMeaning"></div></div>
@@ -243,7 +257,8 @@
   <div id="viewMine" style="display:none">
     <div class="card" id="mbLogin">
       <h2 class="rtitle" style="margin-top:0">My bhajans</h2>
-      <div class="rmeta">See the bhajans you have sung on our Thursday lists, and the key you sang each one in, so you can keep track. It is private to you and protected by a 4-digit PIN.</div>
+      <div class="mbnote" id="mbWhy" style="display:none;margin-top:0;margin-bottom:10px">&#9733; Sign in to save bhajans to your practice list. Your star is saved as soon as you are in.</div>
+      <div class="rmeta">See the bhajans you have sung on our Thursday lists, and the key you sang each one in, so you can keep track. Star &#9734; bhajans you want to practise. It is private to you and protected by a 4-digit PIN.</div>
       <form id="mbForm" autocomplete="off" novalidate>
         <label for="mbFirst">First name</label>
         <input id="mbFirst" type="text" autocomplete="given-name" maxlength="50">
@@ -264,12 +279,16 @@
     </div>
     <div class="card" id="mbView" style="display:none">
       <div class="mbwho"><div><h2 class="rtitle" id="mbHello" style="margin-top:0"></h2><div class="mbstats" id="mbStats"></div></div><button type="button" class="link" id="mbOut">Sign out</button></div>
+      <h3 class="mbh">&#9733; To practise <span id="mbPrCount"></span></h3>
+      <div id="mbPractice"></div>
+      <h3 class="mbh">Bhajans I have sung</h3>
       <input id="mbSearch" type="search" placeholder="Search my bhajans..." autocomplete="off" aria-label="Search my bhajans">
       <div class="mbtools" style="margin-top:8px"><select id="mbSort" aria-label="Sort"><option value="dn">Date: newest first</option><option value="do">Date: oldest first</option><option value="ta">Bhajan: A to Z</option><option value="tn">Bhajan: most sung first</option></select>
         <select id="mbKeyF" aria-label="Filter by key"><option value="">All keys</option></select></div>
       <div id="mbList"></div>
     </div>
   </div>
+  <div id="mbToast" role="status"></div>
 
   <div id="viewRecordings" style="display:none">
     <div class="card">
@@ -919,7 +938,7 @@
       btn.appendChild(el('small', 'kl', keysText(b)));
       var hl = histLine(b.id); if (hl) { btn.appendChild(el('small', 'hl', hl)); }
       btn.addEventListener('click', function () { openLyric(b.id); });
-      box.appendChild(btn);
+      var wrap = el('div', 'itw'); wrap.appendChild(btn); wrap.appendChild(starBtn(b.id)); box.appendChild(wrap);
     });
     if (items.length > lyShown) { var more = el('button', 'himore', 'Show more (' + (items.length - lyShown) + ' left)'); more.type = 'button'; more.addEventListener('click', function () { lyShown += 40; renderLyList(); }); box.appendChild(more); }
   }
@@ -934,13 +953,13 @@
   var lyReq = 0;
   function showLyric(r, keepPos) {
     $('lyTitle').textContent = r.title;
-    lyCur = { id: r.id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist();
+    lyCur = { id: r.id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist(); $('lyStar').setAttribute('data-id', r.id || ''); starRefresh();
     if (r.lyrics && lyStanzas(r.lyrics).length) { fillLyrics($('lyText'), r.lyrics); } else { $('lyText').textContent = 'The lyrics for this bhajan have not been added yet.'; }
     if (r.meaning) { fillLyrics($('lyMeaning'), r.meaning); $('lyMeaningWrap').style.display = 'block'; } else { $('lyMeaningWrap').style.display = 'none'; }
     applySize(); if (!keepPos) { window.scrollTo(0, 0); }
   }
   function openLyric(id) {
-    $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null;
+    $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null; $('lyStar').setAttribute('data-id', id); starRefresh();
     $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
     var my = ++lyReq, b = libById && libById[id], shown = null;
     // the server's copy is always asked for too (in parallel); it only changes the page if the text really differs, or if the bhajan has since been hidden
@@ -958,24 +977,90 @@
       r.id = id; showLyric(r, !!shown); shown = { lyrics: r.lyrics || '', meaning: r.meaning || '' };
     });
   }
+  $('lyStar').addEventListener('click', function () { starToggle($('lyStar').getAttribute('data-id')); });
   $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
 
-  // ----- My bhajans: a singer signs in with first name + surname + a 4-digit PIN and sees only their own rows from the coordinator's weekly lists.
-  // Server action: member (login / setpin / token / logout). Nothing about anyone else is ever sent, and nothing is kept on the phone except an optional "remember me" token. -----
-  var MB_KEY = 'bhajanMine', mbRows = [], mbName = '', mbWho = null, mbBusy = false;
+  // ----- My bhajans: a singer signs in with first name + surname + a 4-digit PIN and sees only their own rows from the coordinator's weekly lists, plus their private
+  // "To practise" stars (the star on every bhajan in Lyrics & history). Server action: member (login / setpin / token / logout / starList / starSet). Nothing about anyone
+  // else is ever sent. The stars arrive once with the sign-in; only an optional "remember me" token is kept on the phone. -----
+  var MB_KEY = 'bhajanMine', mbRows = null, mbName = '', mbWho = null, mbBusy = false, mbStars = {}, mbStarList = [], mbPinMem = '', mbPending = null, mbTried = false, mbToastT = 0;
   var baseSetViewMb = setView;
   setView = function (v) {
     $('viewMine').style.display = 'none';
     baseSetViewMb(v);
     if (v === 'Mine') { $('viewMine').style.display = 'block'; mbOpen(); }
+    if (v === 'Lyrics') { mbQuiet(); }
   };
+  function mbToast(m) { var t = $('mbToast'); t.textContent = m; t.style.display = 'block'; clearTimeout(mbToastT); mbToastT = setTimeout(function () { t.style.display = 'none'; }, 2600); }
   function mbShowErr(m) { var e = $('mbErr'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
   function mbSaved() { try { return JSON.parse(localStorage.getItem(MB_KEY) || 'null'); } catch (e) { return null; } }
+  function mbCred() {
+    var sv = mbSaved();
+    if (sv && sv.token && mbWho && sv.first === mbWho.first && sv.last === mbWho.last) { return { token: sv.token }; }
+    return mbPinMem ? { pin: mbPinMem } : {};
+  }
+  function mbWhoP(extra) { var p = { first: mbWho.first, last: mbWho.last }, c = mbCred(); Object.keys(c).forEach(function (k) { p[k] = c[k]; }); Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; }); return p; }
+  // ---- the star ----
+  function starPaint(b) {
+    var on = !!mbStars[b.getAttribute('data-id')];
+    b.textContent = on ? '\u2605' : '\u2606'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var t = on ? 'Remove from my practice list' : 'Add to my practice list'; b.setAttribute('aria-label', t); b.title = t;
+  }
+  function starRefresh() { Array.prototype.forEach.call(document.querySelectorAll('.star[data-id]'), starPaint); }
+  function starBtn(id, cls) {
+    var b = el('button', 'star' + (cls ? ' ' + cls : '')); b.type = 'button'; b.setAttribute('data-id', id); starPaint(b);
+    b.addEventListener('click', function () { starToggle(b.getAttribute('data-id')); });
+    return b;
+  }
+  function starLocal(id, on) {
+    if (on) { if (!mbStars[id]) { mbStars[id] = 1; mbStarList.unshift({ b: id, t: (libById && libById[id] && libById[id].title) || '', a: ymdLondon() }); } }
+    else { delete mbStars[id]; mbStarList = mbStarList.filter(function (s) { return s.b !== id; }); }
+  }
+  function starToggle(id) {
+    if (!id) { return; }
+    if (!mbWho) { mbPending = { id: id }; setView('Mine'); return; }
+    starApply(id, !mbStars[id]);
+  }
+  function starApply(id, on) {
+    if (!!mbStars[id] === on) { return; }
+    starLocal(id, on); starRefresh(); mbRenderPractice();
+    call('member', ['starSet', mbWhoP({ bhajan: id, on: on })]).then(function () {
+      mbToast(on ? '\u2605 Added to To practise (in My bhajans)' : 'Removed from To practise');
+    }).catch(function (e) {
+      starLocal(id, !on); starRefresh(); mbRenderPractice();
+      if (/sign in again/i.test(e.message || '')) { mbForget(); mbToast('Please sign in again to use your practice list.'); }
+      else { mbToast(e.message === 'connection problem' || e.message === 'Failed' ? 'Sorry, that did not save. Please check your connection.' : e.message); }
+    });
+  }
+  // ---- signing in ----
+  function mbSetUser(r, first, last, pin) {
+    mbWho = { first: first, last: last }; mbName = r.name || (first + ' ' + last); mbPinMem = pin || '';
+    mbRows = r.rows || null; mbStarList = r.stars || []; mbStars = {}; mbStarList.forEach(function (s) { mbStars[s.b] = 1; });
+    if (r.token) { try { localStorage.setItem(MB_KEY, JSON.stringify({ first: first, last: last, token: r.token })); } catch (e) { /* private mode */ } }
+    starRefresh();
+  }
+  function mbForget() {   // back to signed-out on this page (the server-side token, if any, simply expires)
+    try { localStorage.removeItem(MB_KEY); } catch (e) { /* ignore */ }
+    mbWho = null; mbRows = null; mbName = ''; mbStars = {}; mbStarList = []; mbPinMem = '';
+    $('mbList').textContent = ''; $('mbPractice').textContent = ''; $('mbView').style.display = 'none'; $('mbLogin').style.display = 'block';
+    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr('');
+    starRefresh();
+  }
+  // Opening Lyrics & history with a remembered phone: ask once for just the stars (no rows), so the stars show filled in.
+  function mbQuiet() {
+    if (mbWho || mbTried) { return; }
+    mbTried = true;
+    var sv = mbSaved(); if (!sv || !sv.token || !sv.first || !sv.last) { return; }
+    call('member', ['token', { first: sv.first, last: sv.last, token: sv.token, lite: true }]).then(function (r) { if (!mbWho) { mbSetUser(r, sv.first, sv.last, ''); renderStarsIfListed(); } })
+      .catch(function (e) { if (/sign in again/i.test(e.message || '')) { try { localStorage.removeItem(MB_KEY); } catch (e2) { /* ignore */ } } });
+  }
+  function renderStarsIfListed() { starRefresh(); }
   function mbOpen() {
-    if (mbWho) { return; }
+    $('mbWhy').style.display = (mbPending && !mbWho) ? 'block' : 'none';
+    if (mbWho) { mbShowView(); return; }
     var sv = mbSaved();
     if (sv && sv.token && sv.first && sv.last) { mbBusy = true; mbShowErr(''); $('mbGo').textContent = 'Signing in...';
-      call('member', ['token', { first: sv.first, last: sv.last, token: sv.token }]).then(function (r) { mbEnter(r, sv.first, sv.last); })
+      call('member', ['token', { first: sv.first, last: sv.last, token: sv.token }]).then(function (r) { mbEnter(r, sv.first, sv.last, ''); })
         .catch(function (e) { if (/sign in again|Please sign/i.test(e.message || '')) { try { localStorage.removeItem(MB_KEY); } catch (e2) { /* ignore */ } } mbFillNames(sv); })
         .then(function () { mbBusy = false; $('mbGo').textContent = 'Show my bhajans'; });
       return;
@@ -987,33 +1072,72 @@
     var me = {}; try { me = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { /* ignore */ }
     $('mbFirst').value = (sv && sv.first) || me.first || ''; $('mbLast').value = (sv && sv.last) || me.last || '';
   }
-  function mbEnter(r, first, last) {
-    mbWho = { first: first, last: last }; mbName = r.name || (first + ' ' + last); mbRows = r.rows || [];
-    if (r.token) { try { localStorage.setItem(MB_KEY, JSON.stringify({ first: first, last: last, token: r.token })); } catch (e) { /* private mode */ } }
-    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr('');
+  function mbEnter(r, first, last, pin) {
+    mbSetUser(r, first, last, pin);
+    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr(''); $('mbWhy').style.display = 'none';
+    if (mbPending) {   // they tapped a star while signed out: save it now and take them back to the bhajans
+      var pe = mbPending; mbPending = null;
+      starApply(pe.id, true);
+      setView('Lyrics');
+      return;
+    }
+    mbShowView();
+  }
+  function mbShowView() {
     $('mbLogin').style.display = 'none'; $('mbView').style.display = 'block';
     $('mbHello').textContent = mbName; $('mbSearch').value = ''; $('mbSort').value = 'dn';
-    var keys = {}; mbRows.forEach(function (x) { if (x.k) { keys[x.k] = 1; } });
-    var order = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], sel = $('mbKeyF');
+    mbFillKeys(); mbRender(); mbRenderPractice();
+    if (mbRows === null) {   // signed in quietly from Lyrics & history (stars only): fetch the rows now
+      var who = mbWho;
+      call('member', ['token', mbWhoP({ lite: false })]).then(function (r) { if (mbWho === who) { mbRows = r.rows || []; mbFillKeys(); mbRender(); mbRenderPractice(); } })
+        .catch(function (e) { if (/sign in again/i.test(e.message || '')) { mbForget(); } });
+    }
+  }
+  function mbFillKeys() {
+    var keys = {}; (mbRows || []).forEach(function (x) { if (x.k) { keys[x.k] = 1; } });
+    var order = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], sel = $('mbKeyF'), cur = sel.value;
     sel.innerHTML = ''; var o0 = el('option', '', 'All keys'); o0.value = ''; sel.appendChild(o0);
     order.filter(function (k) { return keys[k]; }).forEach(function (k) { var o = el('option', '', 'Key ' + k); o.value = k; sel.appendChild(o); });
-    mbRender();
+    sel.value = keys[cur] ? cur : '';
   }
   function mbNice(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); if (!m) { return ymd || ''; }
     return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
+  // ---- To practise ----
+  function mbRenderPractice() {
+    var box = $('mbPractice'); if (!box || !mbWho) { return; }
+    box.textContent = '';
+    $('mbPrCount').textContent = mbStarList.length ? '(' + mbStarList.length + ')' : '';
+    if (!mbStarList.length) { box.appendChild(el('div', 'mbempty', 'Nothing starred yet. Tap the \u2606 next to any bhajan in Lyrics & history to add it here.')); return; }
+    var last = {}; (mbRows || []).forEach(function (x) { if (x.b && !last[x.b]) { last[x.b] = x; } });   // rows are newest first
+    var frag = document.createDocumentFragment();
+    mbStarList.forEach(function (s) {
+      var row = el('div', 'mbrow'), left = el('div', ''), go = el('button', 'mbgo', s.t || (libById && libById[s.b] && libById[s.b].title) || 'Bhajan'); go.type = 'button';
+      go.addEventListener('click', function () { setView('Lyrics'); loadIndex(function (err) { if (!err) { openLyric(s.b); } }); });
+      left.appendChild(go);
+      var l = last[s.b], sub = mbRows === null ? '' : (l ? 'You last sang it on ' + mbNice(l.d) + (l.k ? ' in ' + l.k : '') : 'Not sung by you yet');
+      if (sub) { left.appendChild(el('div', 'mbd', sub)); }
+      row.appendChild(left);
+      if (l && l.k) { row.appendChild(el('span', 'mbkey', l.k)); }
+      row.appendChild(starBtn(s.b));
+      frag.appendChild(row);
+    });
+    box.appendChild(frag);
+  }
+  // ---- Bhajans I have sung ----
   function mbRender() {
-    var q = $('mbSearch').value.trim().toLowerCase(), kf = $('mbKeyF').value, sort = $('mbSort').value, rows = mbRows.slice();
-    var times = {}; mbRows.forEach(function (x) { times[x.t] = (times[x.t] || 0) + 1; });
+    var all = mbRows || [], q = $('mbSearch').value.trim().toLowerCase(), kf = $('mbKeyF').value, sort = $('mbSort').value, rows = all.slice();
+    var times = {}; all.forEach(function (x) { times[x.t] = (times[x.t] || 0) + 1; });
     rows = rows.filter(function (x) { return (!q || x.t.toLowerCase().indexOf(q) >= 0 || mbNice(x.d).toLowerCase().indexOf(q) >= 0 || x.d.indexOf(q) >= 0) && (!kf || x.k === kf); });
     if (sort === 'do') { rows.sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : 0); }); }
     else if (sort === 'ta') { rows.sort(function (a, b) { var x = a.t.toLowerCase(), y = b.t.toLowerCase(); return x < y ? -1 : (x > y ? 1 : (a.d < b.d ? 1 : -1)); }); }
     else if (sort === 'tn') { rows.sort(function (a, b) { return (times[b.t] - times[a.t]) || (a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1) || 0; }); }
     var distinct = Object.keys(times).length;
-    $('mbStats').textContent = mbRows.length ? ('You have sung ' + mbRows.length + (mbRows.length === 1 ? ' bhajan' : ' bhajans') + ' (' + distinct + ' different) since ' + mbNice(mbRows[mbRows.length - 1].d) + '.') : '';
+    $('mbStats').textContent = all.length ? ('You have sung ' + all.length + (all.length === 1 ? ' bhajan' : ' bhajans') + ' (' + distinct + ' different) since ' + mbNice(all[all.length - 1].d) + '.') : '';
     var box = $('mbList'); box.textContent = '';
-    if (!mbRows.length) { emptyMsg(box, '\u{1F3B5}', 'Nothing here yet. Your bhajans appear once the Thursday has arrived and the list has been shared.'); return; }
+    if (mbRows === null) { box.appendChild(el('div', 'mbempty', 'Loading...')); return; }
+    if (!all.length) { emptyMsg(box, '\u{1F3B5}', 'Nothing here yet. Your bhajans appear once the Thursday has arrived and the list has been shared.'); return; }
     if (!rows.length) { emptyMsg(box, '\u{1F50D}', 'No bhajans match that search.'); return; }
     if (q || kf || sort !== 'dn') { var c = el('div', 'mbstats', rows.length + (rows.length === 1 ? ' match' : ' matches')); box.appendChild(c); }
     var frag = document.createDocumentFragment();
@@ -1029,10 +1153,7 @@
   $('mbOut').addEventListener('click', function () {
     var sv = mbSaved(), who = mbWho;
     if (sv && sv.token && who) { call('member', ['logout', { first: who.first, last: who.last, token: sv.token }]).catch(function () { /* the token expires on its own */ }); }
-    try { localStorage.removeItem(MB_KEY); } catch (e) { /* ignore */ }
-    mbWho = null; mbRows = []; mbName = ''; $('mbList').textContent = ''; $('mbView').style.display = 'none'; $('mbLogin').style.display = 'block';
-    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr('');
-    window.scrollTo(0, 0);
+    mbPending = null; mbForget(); window.scrollTo(0, 0);
   });
   ['mbPin', 'mbPin2'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); }); });
   $('mbForm').addEventListener('submit', function (ev) {
@@ -1046,9 +1167,9 @@
     mbBusy = true; mbShowErr(''); $('mbGo').textContent = 'One moment...'; $('mbGo').disabled = true;
     call('member', [action, p]).then(function (r) {
       if (r.needSetup) { $('mbSetup').style.display = 'block'; $('mbPinLbl').textContent = 'Choose a 4-digit PIN'; $('mbGo').textContent = 'Save my PIN and show my bhajans'; $('mbPin2').focus(); mbBusy = false; $('mbGo').disabled = false; return; }
-      mbEnter(r, first, last);
+      mbEnter(r, first, last, pin);
     }).catch(function (e) { mbShowErr(e.message === 'connection problem' || e.message === 'Failed' ? 'Sorry, that did not work. Please check your connection and try again.' : e.message); })
-      .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = $('mbSetup').style.display === 'none' ? 'Show my bhajans' : 'Save my PIN and show my bhajans'; } });
+      .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = $('mbSetup').style.display === 'none' ? 'Show my bhajans' : 'Save my PIN and show my bhajans'; } else { $('mbGo').textContent = 'Show my bhajans'; } });
   });
   ['mbFirst', 'mbLast'].forEach(function (id) { $(id).addEventListener('input', function () { if ($('mbSetup').style.display !== 'none') { $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; $('mbGo').textContent = 'Show my bhajans'; } }); });
 

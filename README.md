@@ -20,3 +20,6 @@ This folder is the standalone members' page (`index.html`, plus an empty `.nojek
 ## Names members can see
 - Published lists ("This week") show first names only. If two different singers on the same list share a first name, the first letter of the surname is added ("Priya S", "Priya T"), and more letters if those clash too. This is done on the server (Code.gs, weekShortNames_), so surnames are never in any public answer. library.json, history.json, speeds.json and lyrics/ carry no names at all.
 - Members still give first name + surname when submitting and for My bhajans (the full-name match is unchanged). Admin views keep full names.
+
+## Practice stars
+- Each bhajan in Lyrics & history has a star. Stars belong to the singer's My bhajans sign-in (full name + PIN, or the remember-me token) and are stored in a private "Practice" sheet keyed by the same name key as MemberPins. They are never in any public JSON; the only way to read them is the authenticated `member` action (starList / starSet). My bhajans shows them under "To practise" with the singer's own last key.
