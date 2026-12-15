@@ -88,6 +88,28 @@
   details.more { margin-top:12px; }
   details.more summary { cursor:pointer; color:var(--saffron-dark); font-weight:600; font-size:15px; }
   .pk-lines { white-space:pre-wrap; font-size:16px; line-height:1.5; }
+
+  /* Bhajan history tab */
+  .hirow { display:grid; grid-template-columns: 2fr 3fr; gap:12px; }
+  @media (max-width: 480px) { .hirow { grid-template-columns: 2fr 3fr; gap:8px; } .hirow label { font-size:14px; } }
+  .hicheck { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-weight:600; margin-top:14px; }
+  .hicheck input[type=checkbox] { width:22px; height:22px; margin:0; accent-color:var(--saffron); }
+  .hicheck select { width:auto; padding:8px 10px; font-size:15px; }
+  .hicount { color:var(--muted); font-size:13px; margin:12px 0 4px; }
+  .hiwrap { overflow-x:auto; }
+  table.hitable { width:100%; border-collapse:collapse; font-size:15px; }
+  .hitable th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--saffron-dark); border-bottom:2px solid var(--line); padding:8px 4px; cursor:pointer; user-select:none; white-space:nowrap; }
+  .hitable th.on { text-decoration:underline; }
+  .hitable td { padding:9px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .hitable td.t { font-weight:600; width:46%; word-break:break-word; }
+  .hitable td.t small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .hitable td.n { text-align:center; }
+  .hitable td small.ago { display:block; color:var(--muted); font-size:12px; }
+  .hitable .never { color:var(--muted); font-style:italic; }
+  .sp { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+  .sp.Slow { background:#e6f1fb; color:#1b5a94; } .sp.Medium { background:#fff0d6; color:#8a5a00; } .sp.Fast { background:#fde8e6; color:#9b2118; }
+  .sp.none { color:var(--muted); font-weight:400; }
+  .himore { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); margin-top:12px; }
 </style>
 </head>
 <body>
@@ -101,6 +123,7 @@
     <button type="button" data-v="Submit" class="on">&#9997;&#65039; Submit</button>
     <button type="button" data-v="Lyrics">&#128214; Lyrics</button>
     <button type="button" data-v="Week">&#128367;&#65039; This week</button>
+    <button type="button" data-v="History">&#128202; History</button>
   </div>
 
   <div id="viewSubmit">
@@ -156,6 +179,32 @@
         <div class="rmeta" id="lyMeta"></div>
         <div class="lyrics" id="lyText"></div>
         <div id="lyMeaningWrap" style="display:none"><h3>Meaning</h3><div class="lyrics meaning" id="lyMeaning"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewHistory" style="display:none">
+    <div class="card">
+      <div class="muted" id="hiMsg">Loading...</div>
+      <div id="hiBody" style="display:none">
+        <h2 class="rtitle">Bhajan history</h2>
+        <div class="rmeta" id="hiNote"></div>
+        <input id="hiSearch" type="search" placeholder="Search by title, deity or language..." autocomplete="off" aria-label="Search bhajans">
+        <div class="hirow">
+          <label for="hiSpeed">Speed<select id="hiSpeed"><option value="">All speeds</option><option value="Slow">Slow</option><option value="Medium">Medium</option><option value="Fast">Fast</option><option value="none">Not set</option></select></label>
+          <label for="hiSort">Sort by<select id="hiSort">
+            <option value="last:1">Not sung for longest</option><option value="last:-1">Sung most recently</option>
+            <option value="n:-1">Sung most often</option><option value="n:1">Sung least often</option>
+            <option value="title:1">Title A to Z</option><option value="title:-1">Title Z to A</option>
+            <option value="speed:1">Speed: slow to fast</option><option value="speed:-1">Speed: fast to slow</option></select></label>
+        </div>
+        <div class="hicheck"><input type="checkbox" id="hiOld" aria-label="Only show bhajans not sung lately"><label for="hiOld" style="margin:0">Only not sung in the last</label>
+          <select id="hiWeeks" aria-label="Number of weeks"><option value="4">4 weeks</option><option value="8" selected>8 weeks</option><option value="12">12 weeks</option><option value="26">6 months</option><option value="52">1 year</option></select></div>
+        <div class="hicount" id="hiCount" role="status"></div>
+        <div class="hiwrap"><table class="hitable"><thead><tr>
+          <th data-k="title" scope="col">Bhajan</th><th data-k="speed" scope="col">Speed</th><th data-k="last" scope="col">Last sung</th><th data-k="n" scope="col" style="text-align:center">Times</th>
+        </tr></thead><tbody id="hiRows"></tbody></table></div>
+        <button type="button" class="himore" id="hiMore" style="display:none"></button>
       </div>
     </div>
   </div>
@@ -405,7 +454,7 @@
       r.items.forEach(function (b) {
         var bt = el('button', 'res', b.title); bt.type = 'button'; bt.setAttribute('role', 'option');
         if (b.first && strip(b.first) !== strip(b.title)) { bt.appendChild(el('i', '', b.first)); }
-        var meta = [b.deity, b.language].filter(Boolean).join(' \u00B7 '); if (meta) { bt.appendChild(el('small', '', meta)); }
+        var meta = [b.deity, b.language, speedOf(b.id) ? 'Speed: ' + speedOf(b.id) : ''].filter(Boolean).join(' \u00B7 '); if (meta) { bt.appendChild(el('small', '', meta)); }
         bt.addEventListener('click', function () { choose(b); });
         results.appendChild(bt);
       });
@@ -640,10 +689,11 @@
   ['szDown', 'wszDown'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(-2); }); });
 
   function setView(v) {
-    ['Submit', 'Lyrics', 'Week'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
+    ['Submit', 'Lyrics', 'Week', 'History'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
     if (v === 'Lyrics') { renderLyList(); }
     if (v === 'Week') { loadWeek(); }
+    if (v === 'History') { renderHistory(); }
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
@@ -699,6 +749,100 @@
       applySize();
     }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
   }
+
+  // ----- Bhajan history tab: speed, last sung and times sung (no names, keys or submissions; the server only sends id, speed, last date, count) -----
+  var hist = null, histState = 'idle', histWaiters = [], histRows = null, histShown = 50, histSort = 'last:1';
+  function ymdLondon() {
+    try { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function speedOf(id) { return hist && hist.by[id] ? hist.by[id].s : ''; }
+  function histFlush(err) { var w = histWaiters; histWaiters = []; w.forEach(function (fn) { fn(err); }); }
+  function loadHistory(cb) {
+    if (hist) { if (cb) { cb(); } return; }
+    if (cb) { histWaiters.push(cb); }
+    if (histState === 'loading') { return; }
+    histState = 'loading';
+    call('publicHistory', []).then(function (r) {
+      if (r.off || !Array.isArray(r.items)) { throw new Error('off'); }
+      var by = {}; r.items.forEach(function (x) { by[x.id] = { s: x.s || '', l: x.l || '', n: Number(x.n) || 0 }; });
+      hist = { by: by, today: r.today || ymdLondon(), lists: Number(r.lists) || 0 }; histState = 'done'; histRows = null; histFlush();
+    }, function () { histState = 'failed'; histFlush(true); });   // an older server without publicHistory lands here: the tab says "coming soon"
+  }
+  function histDays(a, b) { var x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a), y = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b); return (x && y) ? Math.round((Date.UTC(+y[1], +y[2] - 1, +y[3]) - Date.UTC(+x[1], +x[2] - 1, +x[3])) / 86400000) : null; }
+  function histNice(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : ''; }
+  function histAgo(d) { if (d === null || d < 0) { return ''; } if (d === 0) { return 'today'; } if (d < 14) { return d + ' day' + (d === 1 ? '' : 's') + ' ago'; } if (d < 120) { return Math.floor(d / 7) + ' weeks ago'; } if (d < 700) { return Math.round(d / 30.4) + ' months ago'; } return (d / 365).toFixed(1).replace('.0', '') + ' years ago'; }
+  function histBuild() {
+    histRows = lib.map(function (b) {
+      var h = hist.by[b.id] || { s: '', l: '', n: 0 };
+      return { id: b.id, title: b.title, meta: [b.deity, b.language].filter(Boolean).join(' \u00B7 '), speed: h.s, last: h.l, n: h.n, days: h.l ? histDays(h.l, hist.today) : null, key: b.nall || strip(b.title) };
+    });
+  }
+  var SPEED_RANK = { Slow: 1, Medium: 2, Fast: 3 };
+  function histList() {
+    var q = strip($('hiSearch').value), sp = $('hiSpeed').value, old = $('hiOld').checked, wk = Number($('hiWeeks').value) || 8;
+    var out = histRows.filter(function (r) {
+      if (q && r.key.indexOf(q) < 0) { return false; }
+      if (sp === 'none' ? !!r.speed : (sp && r.speed !== sp)) { return false; }
+      if (old && r.days !== null && r.days < wk * 7) { return false; }
+      return true;
+    });
+    var ks = histSort.split(':'), k = ks[0], dir = Number(ks[1]) || 1;
+    out.sort(function (a, b) {
+      var c = 0;
+      if (k === 'last') { c = (a.last || '') < (b.last || '') ? -1 : ((a.last || '') > (b.last || '') ? 1 : 0); }
+      else if (k === 'n') { c = a.n - b.n; }
+      else if (k === 'speed') { if (!a.speed !== !b.speed) { return a.speed ? -1 : 1; } c = (SPEED_RANK[a.speed] || 0) - (SPEED_RANK[b.speed] || 0); }
+      else { c = a.title.toLowerCase() < b.title.toLowerCase() ? -1 : (a.title.toLowerCase() > b.title.toLowerCase() ? 1 : 0); }
+      return c * dir || (a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1);
+    });
+    return out;
+  }
+  function histRender() {
+    if (!histRows) { histBuild(); }
+    var rows = histList(), body = $('hiRows'); body.textContent = '';
+    Array.prototype.forEach.call(document.querySelectorAll('.hitable th'), function (th) { th.classList.toggle('on', th.getAttribute('data-k') === histSort.split(':')[0]); });
+    $('hiCount').textContent = rows.length ? 'Showing ' + Math.min(histShown, rows.length) + ' of ' + rows.length + ' bhajans' : '';
+    if (!rows.length) { var tr0 = el('tr'), td0 = el('td', 'none', 'No bhajans match.'); td0.colSpan = 4; td0.style.color = 'var(--muted)'; tr0.appendChild(td0); body.appendChild(tr0); }
+    rows.slice(0, histShown).forEach(function (r) {
+      var tr = el('tr'), t = el('td', 't', r.title); if (r.meta) { t.appendChild(el('small', '', r.meta)); }
+      var s = el('td'); s.appendChild(el('span', 'sp ' + (r.speed || 'none'), r.speed || '\u2013'));
+      var l = el('td'); if (r.last) { l.appendChild(document.createTextNode(histNice(r.last))); l.appendChild(el('small', 'ago', histAgo(r.days))); } else { l.appendChild(el('span', 'never', 'Never')); }
+      tr.appendChild(t); tr.appendChild(s); tr.appendChild(l); tr.appendChild(el('td', 'n', String(r.n))); body.appendChild(tr);
+    });
+    var more = $('hiMore'); more.style.display = rows.length > histShown ? 'block' : 'none'; more.textContent = 'Show more (' + (rows.length - histShown) + ' left)';
+  }
+  function renderHistory() {
+    var msg = $('hiMsg'), bodyBox = $('hiBody');
+    if (histRows) { histRender(); return; }
+    bodyBox.style.display = 'none'; msg.style.display = 'block'; msg.textContent = 'Loading...';
+    var pending = 2, failed = false;
+    function done(err) {
+      if (err) { failed = true; }
+      if (--pending) { return; }
+      if (failed || !lib || !hist) {
+        if (histState === 'failed' || !hist) { emptyMsg(msg, '\uD83D\uDCCA', 'Bhajan history is coming soon. Please check back a little later.'); histState = 'idle'; }
+        else { msg.textContent = "Sorry, the bhajan list couldn't be loaded. Please try again."; }
+        return;
+      }
+      msg.style.display = 'none'; bodyBox.style.display = 'block';
+      $('hiNote').textContent = hist.lists ? 'Based on ' + hist.lists + ' Thursday list' + (hist.lists === 1 ? '' : 's') + ' so far. Speed is a guide only.' : 'Speed is a guide only. Last sung dates appear as Thursday lists are shared.';
+      histRender();
+    }
+    loadIndex(done); loadHistory(done);
+  }
+  $('hiSearch').addEventListener('input', function () { histShown = 50; histRender(); });
+  ['hiSpeed', 'hiOld', 'hiWeeks'].forEach(function (id) { $(id).addEventListener('change', function () { histShown = 50; histRender(); }); });
+  $('hiSort').addEventListener('change', function () { histSort = $('hiSort').value; histShown = 50; histRender(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.hitable th'), function (th) {
+    th.addEventListener('click', function () {
+      var k = th.getAttribute('data-k'), cur = histSort.split(':');
+      histSort = (cur[0] === k) ? k + ':' + (-Number(cur[1])) : k + ':' + (k === 'n' ? -1 : 1);
+      $('hiSort').value = histSort; histShown = 50; histRender();
+    });
+  });
+  $('hiMore').addEventListener('click', function () { histShown += 50; histRender(); });
+  setTimeout(function () { loadHistory(); }, 4000);   // quietly, so the Submit tab's bhajan picker can show each bhajan's speed
 
   $('thursday').addEventListener('change', applyThursday);
   applyThursday();
