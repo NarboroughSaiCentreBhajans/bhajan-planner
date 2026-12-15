@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Narborough Road Sai Centre Bhajan Planner - Admin</title>
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
+  .emblem { display:block; margin:0 auto 8px; height:60px; width:auto; }
   :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; --green:#2e7d32; --amber:#b26a00; --red:#b3261e; }
   * { box-sizing: border-box; }
   body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--cream); color:var(--ink); line-height:1.4; font-size:15px; }
@@ -91,6 +93,7 @@
 <body>
 
 <div class="login" id="login">
+  <img class="emblem" src="emblem.png" alt="Sarva Dharma emblem" width="60" height="60">
   <h2 style="font-size:17px">Narborough Road Sai Centre Bhajan Planner</h2>
   <p class="muted">Admin sign-in</p>
   <form id="loginForm">
@@ -101,6 +104,7 @@
 </div>
 
 <div id="app" hidden>
+  <img class="emblem" src="emblem.png" alt="Sarva Dharma emblem" width="60" height="60">
   <header class="top"><h1>Narborough Road Sai Centre Bhajan Planner</h1><button class="btn small ghost" style="background:#fff" data-act="logout">Sign out</button></header>
   <nav id="tabs">
     <button data-act="tab" data-t="inbox" class="on">Inbox <span class="cnt" id="cntInbox" hidden></span></button>
