@@ -83,6 +83,9 @@
     .noprint { display:none !important; }
   }
   .wkhead { margin:16px 2px 4px; color:var(--saffron-dark); font-size:16px; }
+  a.btn { text-decoration:none; display:inline-block; }
+  .rbar { height:10px; background:#eee; border-radius:6px; overflow:hidden; margin-top:6px; } .rbar > i { display:block; height:100%; width:0; background:var(--saffron); transition:width .3s; }
+  #tab-recordings .recrow { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; } #tab-recordings .recrow > * { flex:1 1 200px; }
 </style>
 </head>
 <body>
@@ -105,6 +108,7 @@
     <button data-act="tab" data-t="build">Build list</button>
     <button data-act="tab" data-t="lists">Past lists</button>
     <button data-act="tab" data-t="singers">Singers <span class="cnt" id="cntSingers" hidden></span></button>
+    <button data-act="tab" data-t="recordings">Past recordings</button>
     <button data-act="tab" data-t="import">Import</button>
     <button data-act="tab" data-t="settings">Settings</button>
   </nav>
@@ -184,6 +188,25 @@
       <div class="bar"><h2>Singers &amp; their keys</h2><button class="btn primary" data-act="addSinger">+ Add singer</button></div>
       <input id="sq" placeholder="Search singers..." style="margin-bottom:10px">
       <div id="singerList"></div>
+    </section>
+
+    <section id="tab-recordings" hidden>
+      <div class="bar"><h2>Past recordings</h2></div>
+      <div class="card" id="recForm">
+        <div class="bar"><b id="recHead">Add a recording</b><button class="btn small ghost" data-act="recCancel" id="recCancel" hidden>Cancel editing</button></div>
+        <p class="small muted" style="margin:4px 0 0">One recording per Thursday. Everyone with the members' link can listen to these (newest first). Members' own submission recordings are never shown here.</p>
+        <div class="recrow">
+          <label>Which Thursday?<select id="rcPick"></select></label>
+          <label>Date<input type="date" id="rcDate"></label>
+        </div>
+        <label>Title or notes (optional)<input id="rcTitle" maxlength="200" placeholder="e.g. Bhajans with the youth group"></label>
+        <label>Upload an audio or video file <span class="muted">(big files are fine, up to 1 GB; keep this page open until it finishes)</span><input type="file" id="rcFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.m4v,.webm,.3gp"></label>
+        <label>...or paste a link (YouTube, Google Drive, or any web page)<input id="rcLink" type="url" placeholder="https://..."></label>
+        <div id="rcHint" class="small muted" style="margin-top:6px" hidden>Leave the file and the link empty to keep the current recording. Choose a new file or paste a new link to replace it.</div>
+        <div id="rcProg" class="small" hidden><span id="rcProgTxt"></span><div class="rbar"><i id="rcProgBar"></i></div></div>
+        <div class="btns"><button class="btn primary" data-act="recSave" id="rcSave">Save recording</button></div>
+      </div>
+      <div id="recList"></div>
     </section>
 
     <section id="tab-import" hidden>
@@ -400,13 +423,14 @@ function fillDatalists() {
 // ---------- tabs ----------
 function showTab(t) {
   S.tab = t;
-  ['inbox', 'library', 'build', 'lists', 'singers', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
+  ['inbox', 'library', 'build', 'lists', 'singers', 'recordings', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
+  if (t === 'recordings') { recLoad(); }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
 }
 function renderAll() {
   if (!S.data) { return; }
-  renderInbox(); renderLibrary(); renderBuilder(); renderLists(); renderSingers(); renderImport(); renderSettings();
+  renderInbox(); renderLibrary(); renderBuilder(); renderLists(); renderSingers(); renderImport(); renderSettings(); recFillPick();
   var pend = S.data.submissions.filter(function (x) { return x.status === 'Pending'; }).length;
   var ci = $('cntInbox'); ci.hidden = !pend; ci.textContent = pend;
   var nw = S.data.singers.filter(function (s) { return s.isNew; }).length;
@@ -1114,6 +1138,120 @@ function onSingerChange(i) {
   } else { it.srcLabel = ''; }
   saveDraftLocal(); renderBuilder();
 }
+
+
+// ---------- PAST RECORDINGS ----------
+S.recs = null; S.recEdit = ''; S.recBusy = false;
+function recP2(x) { return (x < 10 ? '0' : '') + x; }
+function recYmd(t) { var d = new Date(t); return d.getUTCFullYear() + '-' + recP2(d.getUTCMonth() + 1) + '-' + recP2(d.getUTCDate()); }
+function recLastThursday() {   // today if it is Thursday, otherwise the most recent Thursday (London time)
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(londonYMD()), t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return recYmd(t - ((new Date(t).getUTCDay() + 3) % 7) * 86400000);
+}
+function recFillPick() {
+  var today = londonYMD(), seen = {}, dates = [], has = {};
+  (S.recs || []).forEach(function (r) { has[r.date] = 1; });
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(recLastThursday()), t0 = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  for (var i = 0; i < 8; i++) { dates.push(recYmd(t0 - i * 7 * 86400000)); }
+  ((S.data && S.data.lists) || []).forEach(function (l) { if (l.date && l.date <= today) { dates.push(l.date); } });
+  dates = dates.filter(function (d) { if (seen[d]) { return false; } seen[d] = 1; return true; }).sort().reverse();
+  var cur = $('rcDate').value;
+  $('rcPick').innerHTML = '<option value="">Other date (use the date box)</option>' + dates.map(function (d) {
+    return '<option value="' + esc(d) + '">' + esc(fmtThu(d)) + (has[d] ? ' (has a recording)' : '') + '</option>'; }).join('');
+  $('rcPick').value = seen[cur] ? cur : '';
+}
+function recReset() {
+  S.recEdit = ''; $('rcDate').value = recLastThursday(); $('rcTitle').value = ''; $('rcFile').value = ''; $('rcLink').value = '';
+  $('recHead').textContent = 'Add a recording'; $('recCancel').hidden = true; $('rcHint').hidden = true; $('rcSave').textContent = 'Save recording';
+  recFillPick();
+}
+function recLoad() {
+  if (!$('rcDate').value) { recReset(); }
+  api('recList', {}).then(function (r) { S.recs = r.recs || []; renderRecs(); recFillPick(); }).catch(function (e) { S.recs = S.recs || []; renderRecs(); fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for past recordings yet. Deploy the new version of the Apps Script first.') : e); });
+}
+function recKindText(k) { return k === 'file' ? 'Uploaded file' : (k === 'drive' ? 'Drive link' : (k === 'youtube' ? 'YouTube' : 'Link')); }
+function renderRecs() {
+  var box = $('recList'); if (!box) { return; }
+  if (!S.recs) { box.innerHTML = '<div class="card muted">Loading...</div>'; return; }
+  if (!S.recs.length) { box.innerHTML = '<div class="card muted">No past recordings yet. Add the first one above.</div>'; return; }
+  box.innerHTML = S.recs.map(function (r) {
+    return '<div class="card"><div class="bar"><div><b>' + esc(fmtThu(r.date)) + '</b>' + (r.title ? ' &ndash; ' + esc(r.title) : '') + '</div><span class="badge">' + esc(recKindText(r.kind)) + '</span></div>' +
+      '<div class="muted small">Added ' + esc(r.added || '') + '</div>' +
+      '<div class="btns">' + (/^https:\/\//.test(r.url || '') ? '<a class="btn small" target="_blank" rel="noopener" href="' + esc(r.url) + '">Open / listen</a>' : '') +
+      '<button class="btn small" data-act="recEdit" data-id="' + esc(r.id) + '">Edit / replace</button><button class="btn small danger" data-act="recDel" data-id="' + esc(r.id) + '">Delete</button></div></div>';
+  }).join('');
+}
+function recReadB64(blob) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = function () { reject(new Error('Could not read the file. Please choose it again.')); };
+    fr.readAsDataURL(blob);
+  });
+}
+function recDelay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function recProg(txt, pct) { $('rcProg').hidden = !txt; $('rcProgTxt').textContent = txt || ''; $('rcProgBar').style.width = (pct || 0) + '%'; }
+// Sends the file in 3 MB pieces, one after the other (so a 100 MB+ file never has to fit in one request). Each piece is retried, and a repeated piece is harmless.
+function recUpload(file) {
+  var mb = function (n) { return (n / 1048576).toFixed(n > 10485760 ? 0 : 1); };
+  return api('recUploadBegin', { name: file.name, mime: file.type, size: file.size }).then(function (b) {
+    var chunk = b.chunk || 3145728, pos = 0;
+    function sendOne(tries) {
+      return recReadB64(file.slice(pos, pos + chunk)).then(function (data) { return api('recUploadChunk', { uploadId: b.uploadId, offset: pos, data: data }); })
+        .catch(function (e) {
+          if (tries > 0 && !/expired|out of step|passcode|Too many/i.test(e.message || '')) { return recDelay(1500 * (4 - tries)).then(function () { return sendOne(tries - 1); }); }
+          throw e;
+        });
+    }
+    function loop() {
+      recProg('Uploading... ' + mb(pos) + ' of ' + mb(file.size) + ' MB (' + Math.round(pos * 100 / file.size) + '%)', pos * 100 / file.size);
+      return sendOne(3).then(function (r) {
+        if (r.done) { recProg('Upload finished. Saving...', 100); return b.uploadId; }
+        var nx = typeof r.next === 'number' ? r.next : pos + chunk;
+        if (nx <= pos && nx < file.size) { nx = pos + chunk; }
+        pos = Math.min(nx, file.size);
+        if (pos >= file.size) { throw new Error('The upload did not finish. Please try again.'); }
+        return loop();
+      });
+    }
+    return loop();
+  });
+}
+window.addEventListener('beforeunload', function (e) { if (S.recBusy) { e.preventDefault(); e.returnValue = ''; } });
+Object.assign(A, {
+  recSave: function () {
+    if (S.recBusy) { return; }
+    var date = $('rcDate').value, title = $('rcTitle').value.trim(), link = $('rcLink').value.trim(), file = $('rcFile').files && $('rcFile').files[0];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Please choose the date.', true); return; }
+    if (!file && !link && !S.recEdit) { toast('Please choose a file to upload, or paste a link.', true); return; }
+    if (file && link) { toast('Please use either a file or a link, not both.', true); return; }
+    var dup = (S.recs || []).filter(function (r) { return r.date === date && r.id !== S.recEdit; })[0];
+    if (dup && !confirm('There is already a recording for ' + fmtThu(date) + '. Add this one as well?')) { return; }
+    S.recBusy = true; $('rcSave').disabled = true;
+    var step = file ? recUpload(file) : Promise.resolve('');
+    step.then(function (key) {
+      var p = { id: S.recEdit, date: date, title: title };
+      if (key) { p.uploadKey = key; } else if (link) { p.link = link; }
+      return api('recSave', p);
+    }).then(function (r) {
+      S.recs = r.recs || []; recReset(); renderRecs(); recProg('');
+      toast(r.warn || 'Saved. Members can now listen to it.', !!r.warn);
+    }).catch(function (e) { recProg(''); fail(e); }).then(function () { S.recBusy = false; $('rcSave').disabled = false; });
+  },
+  recEdit: function (d) {
+    var r = (S.recs || []).filter(function (x) { return x.id === d.id; })[0]; if (!r) { return; }
+    S.recEdit = r.id; $('rcDate').value = r.date; $('rcTitle').value = r.title; $('rcFile').value = ''; $('rcLink').value = '';
+    $('recHead').textContent = 'Edit or replace: ' + fmtThu(r.date); $('recCancel').hidden = false; $('rcHint').hidden = false; $('rcSave').textContent = 'Save changes';
+    recFillPick(); $('recForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  recCancel: function () { if (!S.recBusy) { recReset(); } },
+  recDel: function (d) {
+    if (!confirm('Delete this recording? Members will no longer be able to listen to it' + ((S.recs || []).some(function (r) { return r.id === d.id && r.kind === 'file'; }) ? ', and the uploaded file goes to the Drive bin.' : '.'))) { return; }
+    api('recDelete', { id: d.id }, 'Deleting...').then(function (r) { S.recs = r.recs || []; renderRecs(); recFillPick(); toast('Deleted.'); }).catch(fail);
+  }
+});
+$('rcPick').addEventListener('change', function () { if ($('rcPick').value) { $('rcDate').value = $('rcPick').value; } });
+$('rcDate').addEventListener('input', function () { var v = $('rcDate').value, has = Array.prototype.some.call($('rcPick').options, function (o) { return o.value === v; }); $('rcPick').value = has ? v : ''; });
 
 // ---------- events ----------
 document.addEventListener('click', function (e) {

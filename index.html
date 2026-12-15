@@ -110,6 +110,14 @@
   .sp.Slow { background:#e6f1fb; color:#1b5a94; } .sp.Medium { background:#fff0d6; color:#8a5a00; } .sp.Fast { background:#fde8e6; color:#9b2118; }
   .sp.none { color:var(--muted); font-weight:400; }
   .himore { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); margin-top:12px; }
+  .tabs { flex-wrap:wrap; } .tabs button { flex:1 1 30%; width:auto; white-space:nowrap; }
+  .recitem { border-bottom:1px solid var(--line); padding:12px 0; } .recitem:last-child { border-bottom:0; }
+  .recdate { font-weight:700; font-size:17px; color:var(--saffron-dark); } .rectitle { color:var(--ink); margin-top:2px; }
+  .recbtns { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .recbtns button, .recbtns a { width:auto; margin:0; padding:10px 16px; font-size:15px; border-radius:10px; text-decoration:none; font-weight:700; }
+  .recbtns .play { background:var(--saffron); color:#fff; } .recbtns .openl { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); }
+  .recframe { width:100%; border:0; border-radius:10px; margin-top:10px; background:#f3ece0; display:block; }
+  .recframe.yt { aspect-ratio:16/9; height:auto; } .recframe.dr { height:260px; }
 </style>
 </head>
 <body>
@@ -123,6 +131,7 @@
     <button type="button" data-v="Submit" class="on">&#9997;&#65039; Submit</button>
     <button type="button" data-v="Lyrics">&#128214; Lyrics</button>
     <button type="button" data-v="Week">&#128367;&#65039; This week</button>
+    <button type="button" data-v="Recordings">&#127911; Recordings</button>
     <button type="button" data-v="History">&#128202; History</button>
   </div>
 
@@ -206,6 +215,15 @@
         </tr></thead><tbody id="hiRows"></tbody></table></div>
         <button type="button" class="himore" id="hiMore" style="display:none"></button>
       </div>
+    </div>
+  </div>
+
+  <div id="viewRecordings" style="display:none">
+    <div class="card">
+      <h2 class="rtitle" style="margin-top:0">Past recordings</h2>
+      <div class="rmeta">Listen again to the bhajans from earlier Thursdays.</div>
+      <div class="muted" id="recMsg">Loading...</div>
+      <div id="recItems"></div>
     </div>
   </div>
 
@@ -729,6 +747,55 @@
     }, function () { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; });
   }
   $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
+
+  // ----- Past recordings: one recording per Thursday, uploaded by the coordinator (never members' own submissions). Server action: publicRecordings (date, title, url, embed). -----
+  var baseSetView = setView;   // the page's own tab switcher; asking it for an unknown view simply hides the other views and lights the matching tab button
+  setView = function (v) {
+    $('viewRecordings').style.display = 'none';
+    baseSetView(v);
+    if (v === 'Recordings') { $('viewRecordings').style.display = 'block'; loadRecordings(); }
+  };
+  function recNice(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); if (!m) { return ymd || ''; }
+    var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), sp = SPECIAL_DATES[ymd.slice(5)];
+    return t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + (sp ? ' \u2013 ' + sp : '');
+  }
+  function recStopAll() { Array.prototype.forEach.call(document.querySelectorAll('#recItems .recframe'), function (f) { f.parentNode.removeChild(f); }); Array.prototype.forEach.call(document.querySelectorAll('#recItems .play'), function (b) { b.textContent = '\u25B6 Play'; b.setAttribute('data-on', ''); }); }
+  function recItem(r) {
+    var d = el('div', 'recitem');
+    d.appendChild(el('div', 'recdate', recNice(r.date)));
+    if (r.title) { d.appendChild(el('div', 'rectitle', r.title)); }
+    var bar = el('div', 'recbtns'), okUrl = /^https:\/\//i.test(r.url || ''), emb = r.embed || '';
+    var isDrive = emb.indexOf('https://drive.google.com/file/d/') === 0, isYt = emb.indexOf('https://www.youtube-nocookie.com/embed/') === 0;
+    if (isDrive || isYt) {
+      var pb = el('button', 'play', '\u25B6 Play'); pb.type = 'button';
+      pb.addEventListener('click', function () {
+        var on = pb.getAttribute('data-on') === '1';
+        recStopAll();
+        if (on) { return; }
+        var fr = document.createElement('iframe');
+        fr.className = 'recframe ' + (isYt ? 'yt' : 'dr'); fr.src = emb; fr.setAttribute('allow', 'autoplay; encrypted-media; fullscreen'); fr.setAttribute('allowfullscreen', ''); fr.setAttribute('title', 'Recording for ' + recNice(r.date));
+        fr.setAttribute('referrerpolicy', 'no-referrer');
+        d.appendChild(fr); pb.textContent = '\u25A0 Stop'; pb.setAttribute('data-on', '1');
+      });
+      bar.appendChild(pb);
+    }
+    if (okUrl) { var a = el('a', 'openl', (isDrive || isYt) ? 'Open in a new tab' : '\u25B6 Open recording'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; bar.appendChild(a); }
+    d.appendChild(bar);
+    return d;
+  }
+  function loadRecordings() {
+    var msg = $('recMsg'), box = $('recItems'); msg.style.display = 'block'; msg.textContent = 'Loading...'; box.textContent = '';
+    call('publicRecordings', []).then(function (r) {
+      var items = (r.items || []).filter(function (x) { return x && x.date; });
+      if (!items.length) { emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); return; }
+      msg.style.display = 'none';
+      items.forEach(function (x) { box.appendChild(recItem(x)); });
+    }, function (e) {
+      if (e && e.message === 'Unknown request.') { emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); }
+      else { msg.textContent = "Sorry, the recordings couldn't be loaded. Please try again."; }
+    });
+  }
 
   function loadWeek() {
     $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...';
