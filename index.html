@@ -254,18 +254,40 @@
     });
   }
 
-  // ----- the library index: title, first line, deity, language only (loaded once, searched on the phone) -----
-  var lib = null, libLoading = false, libWaiters = [];
+  // ----- the library index: title, first line, deity, language only (searched on the phone) -----
+  // The page does not wait for the server: it uses the copy saved on this phone from last time (localStorage), or the static library.json that sits next to
+  // this page (a fast file from the same site). A moment later it quietly asks the server (publicIndex) for the latest list and keeps it for next time.
+  var lib = null, libItems = null, libWaiters = [], libStarted = false, libSettled = false, libFresh = false, LIB_KEY = 'bhajanLibV1';
   function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  function buildLib(items) {
+    return items.map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; });
+  }
+  function flushLib(err) { var w = libWaiters; libWaiters = []; w.forEach(function (fn) { if (err) { fn(true); } else { fn(); } }); }
+  function cacheGet() { try { var c = JSON.parse(localStorage.getItem(LIB_KEY) || 'null'); return c && Array.isArray(c.items) && c.items.length ? c.items : null; } catch (e) { return null; } }
+  function cachePut(items) { try { localStorage.setItem(LIB_KEY, JSON.stringify({ items: items })); } catch (e) { /* storage full or off: fine */ } }
+  function useItems(items) { libItems = items; lib = buildLib(items); flushLib(); }
+  function refreshLib() {   // background: the latest list from the server; only replaces what we have if it is different
+    call('publicIndex', []).then(function (r) {
+      libSettled = true; libFresh = true;
+      var items = r.items || [];
+      if (r.off) { try { localStorage.removeItem(LIB_KEY); } catch (e) { /* ignore */ } libItems = []; lib = []; flushLib(); return; }   // lyrics switched off by the coordinator
+      if (!libItems || JSON.stringify(items) !== JSON.stringify(libItems)) { cachePut(items); useItems(items); } else { flushLib(); }
+    }, function () { libSettled = true; if (!lib) { flushLib(true); } });
+  }
+  function startLibrary() {
+    libStarted = true; libSettled = false;
+    var cached = cacheGet();
+    if (cached) { useItems(cached); setTimeout(refreshLib, 1500); return; }
+    fetch('library.json').then(function (res) { if (!res.ok) { throw new Error('missing'); } return res.json(); }).then(function (j) {
+      var items = j && j.items; if (!Array.isArray(items) || !items.length) { throw new Error('empty'); }
+      if (!libFresh) { cachePut(items); useItems(items); }
+      setTimeout(refreshLib, 1500);
+    }, function () { refreshLib(); });
+  }
   function loadIndex(cb) {
     if (lib) { if (cb) { cb(); } return; }
     if (cb) { libWaiters.push(cb); }
-    if (libLoading) { return; }
-    libLoading = true;
-    call('publicIndex', []).then(function (r) {
-      lib = (r.items || []).map(function (x) { return { id: x.id, title: x.t, first: x.f || '', deity: x.d || '', language: x.l || '', hasLyrics: !!x.f, nt: strip(x.t), nall: strip(x.t + ' ' + x.f + ' ' + x.d + ' ' + x.l) }; });
-      libLoading = false; var w = libWaiters; libWaiters = []; w.forEach(function (fn) { fn(); });
-    }, function () { libLoading = false; var w = libWaiters; libWaiters = []; w.forEach(function (fn) { fn(true); }); });
+    if (!libStarted || libSettled) { startLibrary(); }
   }
   function search(q, limit) {
     var toks = strip(q).split(' ').filter(Boolean);
@@ -683,7 +705,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
   loadMe();
   resetSlots();
-  loadIndex();   // start fetching the library index in the background
+  loadIndex();   // the library comes from this phone's saved copy or library.json straight away; the form never waits for it
 })();
 </script>
 </body>
