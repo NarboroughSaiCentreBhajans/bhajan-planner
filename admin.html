@@ -130,7 +130,7 @@
         <div class="row3" style="margin-top:8px">
           <select id="ldeity"></select><select id="llang"></select><select id="lshr"></select>
         </div>
-        <div style="margin-top:8px"><select id="lspeed"><option value="">Any speed</option><option value="Slow">Slow</option><option value="Medium">Medium</option><option value="Fast">Fast</option><option value="none">Speed not set</option></select></div>
+        <div style="margin-top:8px"><select id="lspeed"><option value="">Any speed</option><option value="Slow">Slow</option><option value="Medium Slow">Medium Slow</option><option value="Medium">Medium</option><option value="Medium Fast">Medium Fast</option><option value="Fast">Fast</option><option value="Third Speed">Third Speed</option><option value="none">Speed not set</option></select></div>
         <div class="row2" style="margin-top:8px;align-items:center">
           <select id="lsort">
             <option value="title">Sort: Title A-Z</option>
@@ -450,10 +450,16 @@ function closeModal() { $('modal').hidden = true; $('modalBody').innerHTML = '';
 // ---------- forms ----------
 function inp(label, id, val, extra) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val) + '" ' + (extra || '') + '></label>'; }
 function ta(label, id, val, rows) { return '<label>' + label + '<textarea id="' + id + '" rows="' + (rows || 4) + '">' + esc(val) + '</textarea></label>'; }
-// Quick speed (Slow / Medium / Fast) next to a bhajan, in the library, the list builder and the picker. The sheet column is called "Tempo".
+// Speed words: Slow, Medium Slow, Medium, Medium Fast, Fast (and Third Speed). An older server (without features.fineSpeed) only stores Slow / Medium / Fast and would blank anything else, so until the new Code.gs is deployed only those three are offered.
+function speedList() { return (S.data && S.data.features && S.data.features.fineSpeed) ? ['Slow', 'Medium Slow', 'Medium', 'Medium Fast', 'Fast', 'Third Speed'] : ['Slow', 'Medium', 'Fast']; }
+function speedOpts(cur, label) {
+  var l = speedList().slice(); if (cur && l.indexOf(cur) < 0) { l.push(cur); }
+  return [''].concat(l).map(function (t) { return '<option value="' + t + '"' + (t === (cur || '') ? ' selected' : '') + '>' + (t ? (label ? label + t : t) : (label ? label + 'not set' : 'Not set')) + '</option>'; }).join('');
+}
+// Quick speed next to a bhajan, in the library, the list builder and the picker. The sheet column is called "Tempo".
 function speedSel(b) {
   return '<select data-sp="' + esc(b.id) + '" aria-label="Speed" style="width:auto;display:inline-block;padding:3px 6px;font-size:13px;margin:0">' +
-    ['', 'Slow', 'Medium', 'Fast'].map(function (t) { return '<option value="' + t + '"' + (t === (b.tempo || '') ? ' selected' : '') + '>' + (t ? 'Speed: ' + t : 'Speed: not set') + '</option>'; }).join('') + '</select>';
+    speedOpts(b.tempo || '', 'Speed: ') + '</select>';
 }
 function setSpeedQuick(id, val) {
   var b = S.bh[id]; if (!b) { return; }
@@ -462,9 +468,7 @@ function setSpeedQuick(id, val) {
   api('setSpeed', { id: id, tempo: val }).then(function () { toast('Speed saved.'); }).catch(function (e) { b.tempo = old; renderLibrary(); if (S.draft) { renderBuilder(); } renderPicker(); fail(e); });
 }
 function tempoSel(val) {
-  return '<label>Speed<select id="bf_tempo">' + ['', 'Slow', 'Medium', 'Fast'].map(function (t) {
-    return '<option value="' + t + '"' + (t === val ? ' selected' : '') + '>' + (t || 'Not set') + '</option>';
-  }).join('') + '</select></label>';
+  return '<label>Speed<select id="bf_tempo">' + speedOpts(val, '') + '</select></label>';
 }
 function bhajanFormHtml(b) {
   return inp('Title / first line *', 'bf_title', b.title || '') +
@@ -955,7 +959,7 @@ function parseBlock(blk) {
         if (k === 'lyrics') { inLyrics = true; if (v) { lyr.push(v); } return; }
         if (k === 'deity') { it.deity = v; }
         else if (k === 'language') { it.language = v; }
-        else if (k === 'tempo' || k === 'speed') { var tv = v.toLowerCase(); it.tempo = tv.indexOf('slow') === 0 ? 'Slow' : tv.indexOf('med') === 0 ? 'Medium' : tv.indexOf('fast') === 0 ? 'Fast' : ''; }
+        else if (k === 'tempo' || k === 'speed') { var tv = v.toLowerCase().trim(), fl = speedList(); it.tempo = fl.filter(function (x) { return x.toLowerCase() === tv; })[0] || (tv.indexOf('slow') === 0 ? 'Slow' : tv.indexOf('med') === 0 ? 'Medium' : tv.indexOf('fast') === 0 ? 'Fast' : ''); }
         else if (/gent/.test(k)) { it.refGents = normPitch(v, true); if (v && !it.refGents) { it.warns.push('Ref gents "' + v + '" is not a pitch - left blank'); } }
         else if (/ladies/.test(k)) { it.refLadies = normPitch(v, true); if (v && !it.refLadies) { it.warns.push('Ref ladies "' + v + '" is not a pitch - left blank'); } }
         else if (k === 'meaning') { it.meaning = v; }

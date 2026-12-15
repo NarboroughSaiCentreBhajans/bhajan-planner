@@ -60,7 +60,10 @@
   .chip { display:inline-block; font-size:12px; font-weight:600; line-height:1.3; padding:2px 9px; border-radius:999px; background:#f6ead8; color:var(--saffron-dark); }
   .chip.lang { background:#eef0f4; color:#4a5568; }
   .chip.soon { background:#f1f1f1; color:#777; font-weight:400; }
-  .chip.Slow { background:#e6f1fb; color:#1b5a94; } .chip.Medium { background:#fff0d6; color:#8a5a00; } .chip.Fast { background:#fde8e6; color:#9b2118; }
+  .chip.sp-Slow { background:#e6f1fb; color:#1b5a94; } .chip.sp-Medium-Slow { background:#e3f4ee; color:#17674e; } .chip.sp-Medium { background:#fff0d6; color:#8a5a00; }
+  .chip.sp-Medium-Fast { background:#ffe3c8; color:#9a4a00; } .chip.sp-Fast { background:#fde8e6; color:#9b2118; } .chip.sp-Third-Speed { background:#f1e6fb; color:#5f2b94; }
+  .lylist .it small.hl { margin-top:4px; color:var(--muted); font-size:13px; }
+  .lynote { color:var(--muted); font-size:13px; margin-top:8px; }
   .rmeta .chips { margin-top:0; }
   .lylist .it small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
   .readbar { display:flex; justify-content:space-between; align-items:center; }
@@ -148,10 +151,9 @@
 
   <div class="tabs">
     <button type="button" data-v="Submit" class="on">&#9997;&#65039; Submit</button>
-    <button type="button" data-v="Lyrics">&#128214; Lyrics</button>
+    <button type="button" data-v="Lyrics">&#128214; Lyrics &amp; history</button>
     <button type="button" data-v="Week">&#128367;&#65039; This week</button>
     <button type="button" data-v="Recordings">&#127911; Recordings</button>
-    <button type="button" data-v="History">&#128202; History</button>
   </div>
 
   <div id="viewSubmit">
@@ -197,7 +199,10 @@
       <div id="lyListWrap">
         <input id="lySearch" type="search" placeholder="Search by title, first line or deity..." autocomplete="off" aria-label="Search bhajans">
         <div class="lyfilters"><select id="lyDeity" aria-label="Filter by deity"><option value="">All deities</option></select>
-          <select id="lySpeed" aria-label="Filter by speed" disabled><option value="">All speeds</option><option value="Slow">Slow</option><option value="Medium">Medium</option><option value="Fast">Fast</option><option value="none">Speed not set</option></select></div>
+          <select id="lySpeed" aria-label="Filter by speed" disabled><option value="">All speeds</option><option value="Slow">Slow</option><option value="Medium Slow">Medium Slow</option><option value="Medium">Medium</option><option value="Medium Fast">Medium Fast</option><option value="Fast">Fast</option><option value="Third Speed">Third Speed</option><option value="none">Speed not set</option></select>
+          <select id="lySort" aria-label="Sort bhajans" disabled><option value="">Sort: A to Z</option><option value="last:1">Not sung for longest</option><option value="last:-1">Sung most recently</option><option value="n:-1">Sung most often</option><option value="n:1">Sung least often</option><option value="speed:1">Speed: slow to fast</option><option value="speed:-1">Speed: fast to slow</option></select>
+          <select id="lyAgo" aria-label="Filter by last sung" disabled><option value="">Last sung: any time</option><option value="never">Never sung yet</option><option value="4">Not sung for 4+ weeks</option><option value="8">Not sung for 8+ weeks</option><option value="12">Not sung for 12+ weeks</option><option value="26">Not sung for 6+ months</option><option value="52">Not sung for 1+ year</option></select></div>
+        <div class="lynote" id="lyNote"></div>
         <div id="lyList" class="lylist"></div>
       </div>
       <div id="lyReader" style="display:none">
@@ -209,32 +214,6 @@
         <div class="rmeta" id="lyMeta"></div>
         <div class="lyrics" id="lyText"></div>
         <div id="lyMeaningWrap" style="display:none"><h3>Meaning</h3><div class="lyrics meaning" id="lyMeaning"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="viewHistory" style="display:none">
-    <div class="card">
-      <div class="muted" id="hiMsg">Loading...</div>
-      <div id="hiBody" style="display:none">
-        <h2 class="rtitle">Bhajan history</h2>
-        <div class="rmeta" id="hiNote"></div>
-        <input id="hiSearch" type="search" placeholder="Search by title, deity or language..." autocomplete="off" aria-label="Search bhajans">
-        <div class="hirow">
-          <label for="hiSpeed">Speed<select id="hiSpeed"><option value="">All speeds</option><option value="Slow">Slow</option><option value="Medium">Medium</option><option value="Fast">Fast</option><option value="none">Not set</option></select></label>
-          <label for="hiSort">Sort by<select id="hiSort">
-            <option value="last:1">Not sung for longest</option><option value="last:-1">Sung most recently</option>
-            <option value="n:-1">Sung most often</option><option value="n:1">Sung least often</option>
-            <option value="title:1">Title A to Z</option><option value="title:-1">Title Z to A</option>
-            <option value="speed:1">Speed: slow to fast</option><option value="speed:-1">Speed: fast to slow</option></select></label>
-        </div>
-        <div class="hicheck"><input type="checkbox" id="hiOld" aria-label="Only show bhajans not sung lately"><label for="hiOld" style="margin:0">Only not sung in the last</label>
-          <select id="hiWeeks" aria-label="Number of weeks"><option value="4">4 weeks</option><option value="8" selected>8 weeks</option><option value="12">12 weeks</option><option value="26">6 months</option><option value="52">1 year</option></select></div>
-        <div class="hicount" id="hiCount" role="status"></div>
-        <div class="hiwrap"><table class="hitable"><thead><tr>
-          <th data-k="title" scope="col">Bhajan</th><th data-k="speed" scope="col">Speed</th><th data-k="last" scope="col">Last sung</th><th data-k="n" scope="col" style="text-align:center">Times</th>
-        </tr></thead><tbody id="hiRows"></tbody></table></div>
-        <button type="button" class="himore" id="hiMore" style="display:none"></button>
       </div>
     </div>
   </div>
@@ -727,35 +706,49 @@
   ['szDown'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(-2); }); });
 
   function setView(v) {
-    ['Submit', 'Lyrics', 'Week', 'History'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
+    ['Submit', 'Lyrics', 'Week'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
     if (v === 'Lyrics') { renderLyList(); }
     if (v === 'Week') { loadWeek(); }
-    if (v === 'History') { renderHistory(); }
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
 
   function emptyMsg(parent, big, msg) { parent.textContent = ''; var d = el('div', 'empty'); d.appendChild(el('div', 'big', big)); d.appendChild(el('div', '', msg)); parent.appendChild(d); }
-  // ----- Lyrics tab: deity / language / speed chips and the Deity and Speed filters. Speed comes from publicHistory (the same quiet call the History tab uses). -----
+  // ----- Lyrics & history tab: every bhajan with deity / language / speed chips, its last sung date and times sung, plus search, Deity / Speed / last-sung filters and sorting.
+  // History comes from publicHistory (only id, speed, last sung date, times sung: never singers or keys). -----
   var lyShown = 40, lyHistAsked = false, lyDeityFor = null, lyCur = null;
+  var SPEED_RANK = { 'Slow': 1, 'Medium Slow': 2, 'Medium': 3, 'Medium Fast': 4, 'Fast': 5, 'Third Speed': 6 };
+  function spCls(s) { return 'sp-' + String(s).replace(/ /g, '-'); }
   function deitiesOf(s) { return String(s || '').split(/\s*[,;\/]\s*/).filter(Boolean); }
   function chipsEl(deity, language, speed, soon) {
     var w = el('span', 'chips');
     deitiesOf(deity).forEach(function (d) { w.appendChild(el('span', 'chip', d)); });
     if (language) { w.appendChild(el('span', 'chip lang', language)); }
-    if (speed) { w.appendChild(el('span', 'chip ' + speed, speed)); }
+    if (speed) { w.appendChild(el('span', 'chip ' + spCls(speed), speed)); }
     if (soon) { w.appendChild(el('span', 'chip soon', 'lyrics coming soon')); }
     return w;
   }
+  function histLine(id) {
+    if (!hist) { return ''; }
+    var h = hist.by[id];
+    if (!h || (!h.l && !h.n)) { return 'Not sung yet'; }
+    var t = h.l ? 'Last sung ' + histNice(h.l) + ' (' + histAgo(histDays(h.l, hist.today)) + ')' : '';
+    if (h.n) { t += (t ? ' · ' : '') + 'Sung ' + h.n + (h.n === 1 ? ' time' : ' times'); }
+    return t;
+  }
   function lyListVisible() { return $('viewLyrics').style.display !== 'none' && $('lyListWrap').style.display !== 'none'; }
   function lyNeedHist() {
-    if (hist) { $('lySpeed').disabled = false; return; }
+    function ready() {
+      ['lySpeed', 'lySort', 'lyAgo'].forEach(function (id) { $(id).disabled = false; });
+      $('lyNote').textContent = hist.lists ? 'History is based on ' + hist.lists + ' Thursday list' + (hist.lists === 1 ? '' : 's') + ' so far. Speed is a guide only.' : 'Speed is a guide only. Last sung dates appear as Thursday lists are shared.';
+    }
+    if (hist) { ready(); return; }
     if (lyHistAsked) { return; }
     lyHistAsked = true;
     loadHistory(function (err) {
-      if (err) { lyHistAsked = false; return; }   // an older server without publicHistory: no speeds, the Speed filter stays off
-      $('lySpeed').disabled = false;
+      if (err) { lyHistAsked = false; return; }   // an older server without publicHistory: no speeds or history, those controls stay off
+      ready();
       if (lyListVisible()) { renderLyList(); }
       if ($('lyReader').style.display !== 'none' && lyCur) { lyShowMeta(); }
     });
@@ -770,27 +763,54 @@
     Object.keys(cnt).sort().forEach(function (k) { var o = el('option', '', label[k] + ' (' + cnt[k] + ')'); o.value = k; sel.appendChild(o); });
     sel.value = cur;
   }
+  var NOHIST = { s: '', l: '', n: 0 };
   function renderLyList() {
     var box = $('lyList');
     if (!lib) { box.textContent = 'Loading...'; loadIndex(function (err) { if (err) { box.textContent = "Sorry, the lyrics couldn't be loaded. Please try again."; } else { renderLyList(); } }); return; }
     fillLyDeities(); lyNeedHist();
-    var q = $('lySearch').value, dv = $('lyDeity').value, sv = $('lySpeed').value; box.textContent = '';
-    if (!lib.length) { emptyMsg(box, '\uD83D\uDCD6', 'No bhajans have been added yet.'); return; }
+    var q = $('lySearch').value, dv = $('lyDeity').value, sv = $('lySpeed').value, ago = $('lyAgo').value, so = $('lySort').value; box.textContent = '';
+    if (!lib.length) { emptyMsg(box, '📖', 'No bhajans have been added yet.'); return; }
     var items = strip(q) ? search(q, 100000).items : lib;
     if (dv) { items = items.filter(function (b) { return deitiesOf(b.deity).some(function (d) { return d.toLowerCase() === dv; }); }); }
     if (sv) { items = items.filter(function (b) { var s = speedOf(b.id); return sv === 'none' ? !s : s === sv; }); }
-    if (!items.length) { emptyMsg(box, '\uD83D\uDD0D', 'No bhajans match your search.'); return; }
+    if (ago && hist) {
+      var wk = Number(ago) || 0;
+      items = items.filter(function (b) {
+        var h = hist.by[b.id] || NOHIST;
+        if (ago === 'never') { return !h.l; }
+        return !h.l || histDays(h.l, hist.today) >= wk * 7;
+      });
+    }
+    if (so && hist) {
+      var ks = so.split(':'), k = ks[0], dir = Number(ks[1]) || 1;
+      var rows = items.map(function (b) { var h = hist.by[b.id] || NOHIST; return { b: b, last: h.l || '', n: h.n, sp: SPEED_RANK[speedOf(b.id)] || 0, t: b.title.toLowerCase() }; });
+      rows.sort(function (a, c) {
+        var d = 0;
+        if (k === 'last') { d = a.last < c.last ? -1 : (a.last > c.last ? 1 : 0); }
+        else if (k === 'n') { d = a.n - c.n; }
+        else { if (!a.sp !== !c.sp) { return a.sp ? -1 : 1; } d = a.sp - c.sp; }
+        return d * dir || (a.t < c.t ? -1 : (a.t > c.t ? 1 : 0));
+      });
+      items = rows.map(function (x) { return x.b; });
+    }
+    if (!items.length) { emptyMsg(box, '🔍', 'No bhajans match your search.'); return; }
     box.appendChild(el('div', 'hicount', 'Showing ' + Math.min(lyShown, items.length) + ' of ' + items.length + ' bhajans'));
     items.slice(0, lyShown).forEach(function (b) {
       var btn = el('button', 'it', b.title); btn.type = 'button';
       btn.appendChild(chipsEl(b.deity, b.language, speedOf(b.id), !b.hasLyrics));
+      var hl = histLine(b.id); if (hl) { btn.appendChild(el('small', 'hl', hl)); }
       btn.addEventListener('click', function () { openLyric(b.id); });
       box.appendChild(btn);
     });
     if (items.length > lyShown) { var more = el('button', 'himore', 'Show more (' + (items.length - lyShown) + ' left)'); more.type = 'button'; more.addEventListener('click', function () { lyShown += 40; renderLyList(); }); box.appendChild(more); }
   }
-  ['lySearch', 'lyDeity', 'lySpeed'].forEach(function (id) { $(id).addEventListener(id === 'lySearch' ? 'input' : 'change', function () { lyShown = 40; renderLyList(); }); });
-  function lyShowMeta() { var m = $('lyMeta'); m.textContent = ''; if (lyCur) { m.appendChild(chipsEl(lyCur.deity, lyCur.language, speedOf(lyCur.id))); } }
+  ['lySearch', 'lyDeity', 'lySpeed', 'lySort', 'lyAgo'].forEach(function (id) { $(id).addEventListener(id === 'lySearch' ? 'input' : 'change', function () { lyShown = 40; renderLyList(); }); });
+  function lyShowMeta() {
+    var m = $('lyMeta'); m.textContent = '';
+    if (!lyCur) { return; }
+    m.appendChild(chipsEl(lyCur.deity, lyCur.language, speedOf(lyCur.id)));
+    var hl = histLine(lyCur.id); if (hl) { var d = el('div', 'lynote', hl); d.style.marginTop = '6px'; m.appendChild(d); }
+  }
   function openLyric(id) {
     $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null;
     $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
@@ -882,98 +902,37 @@
     }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
   }
 
-  // ----- Bhajan history tab: speed, last sung and times sung (no names, keys or submissions; the server only sends id, speed, last date, count) -----
-  var hist = null, histState = 'idle', histWaiters = [], histRows = null, histShown = 50, histSort = 'last:1';
+  // ----- Bhajan history data (shown inside the Lyrics & history tab): speed, last sung and times sung. No names, keys or submissions: the server only sends id, speed, last date, count.
+  // The speed words come from the server (publicHistory). speeds.json (static, next to this page) carries the finer wording from the sources (Medium Slow, Medium Fast, Third Speed)
+  // until the server itself stores it; the server's value wins whenever it differs from the file's. -----
+  var hist = null, histState = 'idle', histWaiters = [], fineSp = null;
+  var FINE_URL = 'speeds.json';
   function ymdLondon() {
     try { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; }
     catch (e) { return new Date().toISOString().slice(0, 10); }
   }
   function speedOf(id) { return hist && hist.by[id] ? hist.by[id].s : ''; }
+  function coarse(t) { t = String(t || '').toLowerCase(); return t.indexOf('slow') === 0 ? 'Slow' : t.indexOf('med') === 0 ? 'Medium' : t.indexOf('fast') === 0 ? 'Fast' : ''; }
+  function mergeSpeed(id, s) { var f = fineSp && fineSp[id]; if (!f || f === s) { return s; } return (!s && f === 'Third Speed') || coarse(f) === s ? f : s; }
   function histFlush(err) { var w = histWaiters; histWaiters = []; w.forEach(function (fn) { fn(err); }); }
   function loadHistory(cb) {
     if (hist) { if (cb) { cb(); } return; }
     if (cb) { histWaiters.push(cb); }
     if (histState === 'loading') { return; }
     histState = 'loading';
-    call('publicHistory', []).then(function (r) {
+    var fine = fetch(FINE_URL).then(function (res) { return res.ok ? res.json() : {}; }).then(function (j) { fineSp = (j && typeof j === 'object') ? j : {}; }, function () { fineSp = {}; });
+    Promise.all([call('publicHistory', []), fine]).then(function (arr) {
+      var r = arr[0];
       if (r.off || !Array.isArray(r.items)) { throw new Error('off'); }
       var by = {}; r.items.forEach(function (x) { by[x.id] = { s: x.s || '', l: x.l || '', n: Number(x.n) || 0 }; });
-      hist = { by: by, today: r.today || ymdLondon(), lists: Number(r.lists) || 0 }; histState = 'done'; histRows = null; histFlush();
-    }, function () { histState = 'failed'; histFlush(true); });   // an older server without publicHistory lands here: the tab says "coming soon"
+      Object.keys(fineSp).forEach(function (id) { if (!by[id]) { by[id] = { s: '', l: '', n: 0 }; } });
+      Object.keys(by).forEach(function (id) { by[id].s = mergeSpeed(id, by[id].s); });
+      hist = { by: by, today: r.today || ymdLondon(), lists: Number(r.lists) || 0 }; histState = 'done'; histFlush();
+    }, function () { histState = 'failed'; histFlush(true); });   // an older server without publicHistory lands here: no speeds or history
   }
   function histDays(a, b) { var x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a), y = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b); return (x && y) ? Math.round((Date.UTC(+y[1], +y[2] - 1, +y[3]) - Date.UTC(+x[1], +x[2] - 1, +x[3])) / 86400000) : null; }
   function histNice(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : ''; }
   function histAgo(d) { if (d === null || d < 0) { return ''; } if (d === 0) { return 'today'; } if (d < 14) { return d + ' day' + (d === 1 ? '' : 's') + ' ago'; } if (d < 120) { return Math.floor(d / 7) + ' weeks ago'; } if (d < 700) { return Math.round(d / 30.4) + ' months ago'; } return (d / 365).toFixed(1).replace('.0', '') + ' years ago'; }
-  function histBuild() {
-    histRows = lib.map(function (b) {
-      var h = hist.by[b.id] || { s: '', l: '', n: 0 };
-      return { id: b.id, title: b.title, meta: [b.deity, b.language].filter(Boolean).join(' \u00B7 '), speed: h.s, last: h.l, n: h.n, days: h.l ? histDays(h.l, hist.today) : null, key: b.nall || strip(b.title) };
-    });
-  }
-  var SPEED_RANK = { Slow: 1, Medium: 2, Fast: 3 };
-  function histList() {
-    var q = strip($('hiSearch').value), sp = $('hiSpeed').value, old = $('hiOld').checked, wk = Number($('hiWeeks').value) || 8;
-    var out = histRows.filter(function (r) {
-      if (q && r.key.indexOf(q) < 0) { return false; }
-      if (sp === 'none' ? !!r.speed : (sp && r.speed !== sp)) { return false; }
-      if (old && r.days !== null && r.days < wk * 7) { return false; }
-      return true;
-    });
-    var ks = histSort.split(':'), k = ks[0], dir = Number(ks[1]) || 1;
-    out.sort(function (a, b) {
-      var c = 0;
-      if (k === 'last') { c = (a.last || '') < (b.last || '') ? -1 : ((a.last || '') > (b.last || '') ? 1 : 0); }
-      else if (k === 'n') { c = a.n - b.n; }
-      else if (k === 'speed') { if (!a.speed !== !b.speed) { return a.speed ? -1 : 1; } c = (SPEED_RANK[a.speed] || 0) - (SPEED_RANK[b.speed] || 0); }
-      else { c = a.title.toLowerCase() < b.title.toLowerCase() ? -1 : (a.title.toLowerCase() > b.title.toLowerCase() ? 1 : 0); }
-      return c * dir || (a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1);
-    });
-    return out;
-  }
-  function histRender() {
-    if (!histRows) { histBuild(); }
-    var rows = histList(), body = $('hiRows'); body.textContent = '';
-    Array.prototype.forEach.call(document.querySelectorAll('.hitable th'), function (th) { th.classList.toggle('on', th.getAttribute('data-k') === histSort.split(':')[0]); });
-    $('hiCount').textContent = rows.length ? 'Showing ' + Math.min(histShown, rows.length) + ' of ' + rows.length + ' bhajans' : '';
-    if (!rows.length) { var tr0 = el('tr'), td0 = el('td', 'none', 'No bhajans match.'); td0.colSpan = 4; td0.style.color = 'var(--muted)'; tr0.appendChild(td0); body.appendChild(tr0); }
-    rows.slice(0, histShown).forEach(function (r) {
-      var tr = el('tr'), t = el('td', 't', r.title); if (r.meta) { t.appendChild(el('small', '', r.meta)); }
-      var s = el('td'); s.appendChild(el('span', 'sp ' + (r.speed || 'none'), r.speed || '\u2013'));
-      var l = el('td'); if (r.last) { l.appendChild(document.createTextNode(histNice(r.last))); l.appendChild(el('small', 'ago', histAgo(r.days))); } else { l.appendChild(el('span', 'never', 'Never')); }
-      tr.appendChild(t); tr.appendChild(s); tr.appendChild(l); tr.appendChild(el('td', 'n', String(r.n))); body.appendChild(tr);
-    });
-    var more = $('hiMore'); more.style.display = rows.length > histShown ? 'block' : 'none'; more.textContent = 'Show more (' + (rows.length - histShown) + ' left)';
-  }
-  function renderHistory() {
-    var msg = $('hiMsg'), bodyBox = $('hiBody');
-    if (histRows) { histRender(); return; }
-    bodyBox.style.display = 'none'; msg.style.display = 'block'; msg.textContent = 'Loading...';
-    var pending = 2, failed = false;
-    function done(err) {
-      if (err) { failed = true; }
-      if (--pending) { return; }
-      if (failed || !lib || !hist) {
-        if (histState === 'failed' || !hist) { emptyMsg(msg, '\uD83D\uDCCA', 'Bhajan history is coming soon. Please check back a little later.'); histState = 'idle'; }
-        else { msg.textContent = "Sorry, the bhajan list couldn't be loaded. Please try again."; }
-        return;
-      }
-      msg.style.display = 'none'; bodyBox.style.display = 'block';
-      $('hiNote').textContent = hist.lists ? 'Based on ' + hist.lists + ' Thursday list' + (hist.lists === 1 ? '' : 's') + ' so far. Speed is a guide only.' : 'Speed is a guide only. Last sung dates appear as Thursday lists are shared.';
-      histRender();
-    }
-    loadIndex(done); loadHistory(done);
-  }
-  $('hiSearch').addEventListener('input', function () { histShown = 50; histRender(); });
-  ['hiSpeed', 'hiOld', 'hiWeeks'].forEach(function (id) { $(id).addEventListener('change', function () { histShown = 50; histRender(); }); });
-  $('hiSort').addEventListener('change', function () { histSort = $('hiSort').value; histShown = 50; histRender(); });
-  Array.prototype.forEach.call(document.querySelectorAll('.hitable th'), function (th) {
-    th.addEventListener('click', function () {
-      var k = th.getAttribute('data-k'), cur = histSort.split(':');
-      histSort = (cur[0] === k) ? k + ':' + (-Number(cur[1])) : k + ':' + (k === 'n' ? -1 : 1);
-      $('hiSort').value = histSort; histShown = 50; histRender();
-    });
-  });
-  $('hiMore').addEventListener('click', function () { histShown += 50; histRender(); });
   setTimeout(function () { loadHistory(); }, 4000);   // quietly, so the Submit tab's bhajan picker can show each bhajan's speed
 
   $('thursday').addEventListener('change', applyThursday);
