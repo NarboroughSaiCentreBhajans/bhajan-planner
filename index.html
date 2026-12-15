@@ -74,7 +74,9 @@
   .sz { width:auto; margin:0 0 0 6px; padding:6px 12px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:8px; }
   .rtitle { border:0; padding:0; margin:8px 0 2px; text-transform:none; letter-spacing:0; font-size:22px; color:var(--saffron-dark); }
   .rmeta { color:var(--muted); font-size:14px; margin-bottom:10px; }
-  .lyrics { white-space:pre-wrap; font-size:22px; line-height:1.6; margin:10px 0; word-wrap:break-word; }
+  .lyrics { font-size:22px; line-height:1.35; margin:8px 0; word-wrap:break-word; }
+  .lyrics .stz { white-space:pre-wrap; }
+  .lyrics .stz + .stz { margin-top:.55em; }
   .lyrics.meaning { font-size:17px; color:#4a3b2c; }
   .wtab { width:100%; border-collapse:collapse; font-size:16px; }
   .wtab th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--saffron-dark); border-bottom:2px solid var(--line); padding:8px 4px; }
@@ -112,7 +114,7 @@
   .addmore { background:#fff; color:var(--saffron-dark); border:1px dashed var(--saffron); margin-top:14px; }
   details.more { margin-top:12px; }
   details.more summary { cursor:pointer; color:var(--saffron-dark); font-weight:600; font-size:15px; }
-  .pk-lines { white-space:pre-wrap; font-size:16px; line-height:1.5; }
+  .pk-lines { white-space:pre-wrap; font-size:16px; line-height:1.35; }
 
   /* Bhajan history tab */
   .hirow { display:grid; grid-template-columns: 2fr 3fr; gap:12px; }
@@ -328,6 +330,29 @@
   // The page does not wait for the server: it uses the copy saved on this phone from last time (localStorage), or the static library.json that sits next to
   // this page (a fast file from the same site). A moment later it quietly asks the server (publicIndex) for the latest list and keeps it for next time.
   var lib = null, libItems = null, libById = null, libWaiters = [], libStarted = false, libSettled = false, libFresh = false, libGen = '', LIB_KEY = 'bhajanLibV1', LIVE_EVERY = 6 * 3600 * 1000;
+  // Lyrics are tidied when they are shown (the sheet is never changed): \r\n handled, every line trimmed, no blank lines between ordinary lines, and one small even gap between verses.
+  // Some sources have a blank line after EVERY line (then a single blank is ignored and only a bigger gap counts as a verse break); others use one blank line between verses.
+  function lyStanzas(text) {
+    var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2028\u2029\t]/g, ' ').split('\n').map(function (x) { return x.trim(); });
+    var out = [], gaps = [], i = 0;
+    while (i < lines.length && !lines[i]) { i++; }
+    var cur = null;
+    for (; i < lines.length; i++) {
+      if (lines[i]) { if (cur) { gaps.push(0); } cur = lines[i]; out.push({ t: cur, gap: 0 }); continue; }
+      if (out.length) { out[out.length - 1].gap++; }
+    }
+    var n = out.length - 1, ones = 0, zeros = 0;
+    for (var k = 0; k < n; k++) { if (out[k].gap === 1) { ones++; } else if (out[k].gap === 0) { zeros++; } }
+    var doubled = n >= 3 && ones / n >= 0.6 && zeros / n < 0.2;   // a blank line after (nearly) every line
+    var need = doubled ? 2 : 1, st = [], one = [];
+    out.forEach(function (x, idx) { one.push(x.t); if (idx < n && x.gap >= need) { st.push(one); one = []; } });
+    if (one.length) { st.push(one); }
+    return st;
+  }
+  function fillLyrics(box, text) {
+    box.textContent = '';
+    lyStanzas(text).forEach(function (s) { box.appendChild(el('div', 'stz', s.join('\n'))); });
+  }
   function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   function okKey(v) { v = String(v || ''); return /^[A-G]#?$/.test(v) ? v : ''; }   // western note names only; anything else is shown as missing
   function buildLib(items) {
@@ -506,7 +531,7 @@
     function choose(b) {
       s.chosen = b; hideRes(); pickBox.style.display = 'none'; custom.style.display = 'none'; card.style.display = 'block';
       pkT.textContent = b.title; pkM.textContent = [b.deity, b.language].filter(Boolean).join(' \u00B7 '); pkL.textContent = b.first || '';
-      function showFirst(first) { if (s.chosen && s.chosen.id === b.id) { pkL.textContent = first.join('\n') + (first.length >= 4 ? '\n...' : ''); } }
+      function showFirst(first) { if (s.chosen && s.chosen.id === b.id) { pkL.textContent = first.map(function (x) { return String(x).trim(); }).join('\n') + (first.length >= 4 ? '\n...' : ''); } }
       loadShard(b.id).then(function (rec) {   // the lyrics come from a small static file (instant); the server is only asked if that file has nothing for this bhajan
         if (rec) { showFirst(String(rec[0] || '').split('\n').filter(function (x) { return x.trim(); }).slice(0, 4)); return; }
         call('publicPreview', [b.id]).then(function (r) { showFirst(r.first || []); }, function () { /* keep first line */ });
@@ -848,8 +873,8 @@
   function showLyric(r, keepPos) {
     $('lyTitle').textContent = r.title;
     lyCur = { id: r.id, deity: r.deity, language: r.language }; lyShowMeta(); lyNeedHist();
-    $('lyText').textContent = r.lyrics || 'The lyrics for this bhajan have not been added yet.';
-    if (r.meaning) { $('lyMeaning').textContent = r.meaning; $('lyMeaningWrap').style.display = 'block'; } else { $('lyMeaningWrap').style.display = 'none'; }
+    if (r.lyrics && lyStanzas(r.lyrics).length) { fillLyrics($('lyText'), r.lyrics); } else { $('lyText').textContent = 'The lyrics for this bhajan have not been added yet.'; }
+    if (r.meaning) { fillLyrics($('lyMeaning'), r.meaning); $('lyMeaningWrap').style.display = 'block'; } else { $('lyMeaningWrap').style.display = 'none'; }
     applySize(); if (!keepPos) { window.scrollTo(0, 0); }
   }
   function openLyric(id) {
