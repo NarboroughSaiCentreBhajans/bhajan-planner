@@ -94,7 +94,7 @@
 <div class="wrap">
   <header>
     <h1>Narborough Road Sai Centre Bhajan Planner</h1>
-    <p class="sub">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for this week, or read the lyrics.</p>
+    <p class="sub" id="intro">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for this Thursday, or read the lyrics.</p>
   </header>
 
   <div class="tabs">
@@ -109,7 +109,7 @@
       <label for="name">Your name</label>
       <input id="name" name="name" type="text" autocomplete="name" maxlength="100" required>
 
-      <h2>Please pick 3 bhajans for this week</h2>
+      <h2 id="formHead">Please pick 3 bhajans for this Thursday</h2>
       <div class="hint">Choose your 1st, 2nd and 3rd choice. All three are needed, and you can add more if you like.</div>
       <div class="count" id="count" role="status"></div>
       <div id="slots"></div>
@@ -173,6 +173,24 @@
   var MAX_BYTES = 20 * 1024 * 1024, SMALL = 3 * 1024 * 1024;
   var f = document.getElementById('f');
   function $(id) { return document.getElementById(id); }
+
+  // ----- the centre meets on Thursdays: show THIS Thursday (today if it is Thursday, otherwise the next one; London time) -----
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function thursdayNice() {
+    var y, mo, d;
+    try {
+      var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      y = +p.year; mo = +p.month; d = +p.day;
+    } catch (e) { var n = new Date(); y = n.getFullYear(); mo = n.getMonth() + 1; d = n.getDate(); }
+    var t = Date.UTC(y, mo - 1, d), th = new Date(t + ((4 - new Date(t).getUTCDay() + 7) % 7) * 86400000);
+    return DAYS[th.getUTCDay()] + ' ' + th.getUTCDate() + ' ' + MONTHS[th.getUTCMonth()] + ' ' + th.getUTCFullYear();
+  }
+  function applyThursday() {
+    var tn = thursdayNice();
+    $('intro').textContent = 'Om Sri Sai Ram \uD83D\uDE4F Please choose 3 bhajans for ' + tn + ', or read the lyrics.';
+    $('formHead').textContent = 'Please pick 3 bhajans for ' + tn;
+  }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt !== undefined) { e.textContent = txt; } return e; }
 
   // ----- remember only this person's own name, on their own phone -----
@@ -503,7 +521,7 @@
     busy(false); progress('');
     if (r && r.ok) {
       saveMe();
-      $('thanksMsg').textContent = 'Your ' + (r.count || 3) + ' bhajans have been sent to the coordinator.';
+      $('thanksMsg').textContent = 'Your ' + (r.count || 3) + ' bhajans for ' + thursdayNice() + ' have been sent to the coordinator.';
       $('thanksNote').textContent = r.recordingDropped ? "(A recording couldn't be attached, but the bhajans themselves were sent.)" : '';
       $('formCard').style.display = 'none'; $('thanks').style.display = 'block'; window.scrollTo(0, 0);
     } else { showErr((r && r.error) || 'Sorry, that did not send. Please try again.'); }
@@ -606,7 +624,7 @@
   function loadWeek() {
     $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...';
     call('publicThisWeek', []).then(function (r) {
-      if (r.off || !r.shared) { emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', "This week's bhajans haven't been shared yet. Please check back soon."); return; }
+      if (r.off || !r.shared) { emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', 'The bhajans for ' + thursdayNice() + " haven't been shared yet. Please check back soon."); return; }
       $('weekMsg').style.display = 'none'; $('weekBody').style.display = 'block';
       $('weekTitle').textContent = r.name || "This week's bhajans";
       $('weekDate').textContent = r.niceDate || '';
@@ -623,6 +641,8 @@
     }, function () { $('weekMsg').textContent = "Sorry, this week's bhajans couldn't be loaded. Please try again."; });
   }
 
+  applyThursday();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
   loadMe();
   resetSlots();
   loadIndex();   // start fetching the library index in the background

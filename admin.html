@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narborough Road Sai Centre Bhajan Planner - Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; --green:#2e7d32; --amber:#b26a00; --red:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--cream); color:var(--ink); line-height:1.4; font-size:15px; }
+  [hidden] { display:none !important; }
+  header.top { background:var(--saffron-dark); color:#fff; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; }
+  header.top h1 { font-size:18px; margin:0; }
+  nav#tabs { display:flex; overflow-x:auto; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav#tabs button { flex:0 0 auto; border:0; background:none; padding:12px 14px; font:inherit; font-weight:600; color:var(--muted); border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap; }
+  nav#tabs button.on { color:var(--saffron-dark); border-bottom-color:var(--saffron); }
+  .cnt { background:var(--saffron); color:#fff; border-radius:10px; font-size:12px; padding:1px 7px; margin-left:4px; }
+  main { max-width:820px; margin:0 auto; padding:12px; }
+  h2 { font-size:18px; margin:6px 0 10px; color:var(--saffron-dark); }
+  h3 { font-size:15px; margin:14px 0 6px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  label { display:block; font-weight:600; font-size:13px; margin:8px 0 3px; }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:9px 10px; border:1px solid #d8c5ab; border-radius:8px; background:#fff; color:var(--ink); }
+  textarea { resize:vertical; }
+  input[type=checkbox] { width:auto; }
+  .chk { display:inline-flex; align-items:center; gap:6px; font-weight:500; margin:0; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:520px) { .row3 { grid-template-columns:1fr 1fr; } }
+  .btn { font:inherit; font-weight:600; border:1px solid var(--saffron); background:#fff; color:var(--saffron-dark); border-radius:9px; padding:9px 13px; cursor:pointer; }
+  .btn.primary { background:var(--saffron); color:#fff; }
+  .btn.danger { border-color:var(--red); color:var(--red); }
+  .btn.ghost { border-color:#d8c5ab; color:var(--ink); }
+  .btn.small { padding:5px 9px; font-size:13px; }
+  .btn:disabled { opacity:.5; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .badge { display:inline-block; border-radius:10px; padding:1px 8px; font-size:12px; font-weight:600; background:#eee; color:#444; }
+  .badge.g { background:#e2f3e3; color:var(--green); } .badge.a { background:#fff0d6; color:var(--amber); } .badge.r { background:#fde3e1; color:var(--red); }
+  .grp { margin-bottom:20px; }
+  .grphead { margin:12px 2px 6px; font-size:16px; border-left:4px solid var(--saffron); padding-left:8px; }
+  .badge.n { background:#e8def8; color:#4f378b; }
+  .item { border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; background:#fffdf9; }
+  .item-top { display:flex; gap:8px; align-items:flex-start; }
+  .num { background:var(--saffron); color:#fff; border-radius:50%; width:26px; height:26px; flex:0 0 26px; text-align:center; line-height:26px; font-weight:700; font-size:13px; }
+  .grow { flex:1; min-width:0; } .ititle { font-weight:700; }
+  .mv { display:flex; gap:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { border:1px solid #d8c5ab; background:#fff; border-radius:14px; padding:3px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  .src { font-size:12px; color:var(--green); margin-top:3px; }
+  .pick { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); }
+  .pick:last-child { border-bottom:0; }
+  .seg { display:inline-flex; border:1px solid var(--saffron); border-radius:9px; overflow:hidden; margin-bottom:8px; }
+  .seg button { border:0; background:#fff; padding:7px 14px; font:inherit; font-weight:600; color:var(--saffron-dark); cursor:pointer; }
+  .seg button.on { background:var(--saffron); color:#fff; }
+  .login { max-width:360px; margin:60px auto; padding:0 16px; text-align:center; }
+  .err { color:var(--red); margin-top:8px; min-height:20px; }
+  .ok { background:#e6f4e7; border:1px solid #b9dcbc; border-radius:10px; padding:10px; margin-top:10px; }
+  .warn { background:#fff3dc; border:1px solid #f0cf8e; border-radius:10px; padding:10px; margin-top:10px; }
+  pre.lyr { white-space:pre-wrap; font-family:inherit; margin:6px 0; background:#faf4ea; border-radius:8px; padding:8px; max-height:260px; overflow:auto; }
+  details summary { cursor:pointer; color:var(--saffron-dark); font-weight:600; }
+  a { color:var(--saffron-dark); }
+  .modal { position:fixed; inset:0; background:rgba(30,20,10,.55); z-index:50; overflow:auto; padding:12px; }
+  .modal-box { background:#fff; max-width:680px; margin:10px auto; border-radius:14px; padding:14px; position:relative; }
+  .modal-x { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; color:var(--muted); }
+  #busy { position:fixed; inset:0; background:rgba(255,248,238,.8); z-index:80; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--saffron-dark); text-align:center; padding:20px; }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#2b2118; color:#fff; padding:10px 16px; border-radius:20px; z-index:90; max-width:90%; display:none; }
+  #toast.bad { background:var(--red); }
+  table.pl { width:100%; border-collapse:collapse; margin-top:10px; }
+  table.pl th, table.pl td { border:1px solid #999; padding:6px 8px; text-align:left; vertical-align:top; }
+  .pk { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .pkc { display:inline-flex; align-items:center; gap:3px; border:1px solid #d8c5ab; border-radius:14px; padding:3px 9px; font-weight:500; font-size:14px; margin:0; background:#fff; }
+  .recbox { background:#f3eefc; border-radius:8px; padding:8px; margin:8px 0; }
+  .printable h1 { margin:0 0 2px; }
+  ol.pitems { margin:6px 0 0 18px; padding:0; }
+  @media print {
+    body * { visibility:hidden; }
+    .printable, .printable * { visibility:visible; }
+    .printable { position:absolute; left:0; top:0; width:100%; }
+    .modal, .modal-box { position:static !important; overflow:visible !important; background:#fff !important; padding:0 !important; margin:0 !important; }
+    .noprint { display:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <h2 style="font-size:17px">Narborough Road Sai Centre Bhajan Planner</h2>
+  <p class="muted">Admin sign-in</p>
+  <form id="loginForm">
+    <input type="password" id="pass" placeholder="Admin passcode" autocomplete="current-password" style="text-align:center">
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;margin-top:6px" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top"><h1>Narborough Road Sai Centre Bhajan Planner</h1><button class="btn small ghost" style="background:#fff" data-act="logout">Sign out</button></header>
+  <nav id="tabs">
+    <button data-act="tab" data-t="inbox" class="on">Inbox <span class="cnt" id="cntInbox" hidden></span></button>
+    <button data-act="tab" data-t="library">Library</button>
+    <button data-act="tab" data-t="build">Build list</button>
+    <button data-act="tab" data-t="lists">Past lists</button>
+    <button data-act="tab" data-t="singers">Singers <span class="cnt" id="cntSingers" hidden></span></button>
+    <button data-act="tab" data-t="import">Import</button>
+    <button data-act="tab" data-t="settings">Settings</button>
+  </nav>
+  <main>
+
+    <section id="tab-inbox">
+      <div class="bar"><h2>Submissions to review</h2><label class="chk"><input type="checkbox" id="showRej"> show rejected</label></div>
+      <div id="inboxList"></div>
+    </section>
+
+    <section id="tab-library" hidden>
+      <div class="bar"><h2>Bhajan library <span class="muted small" id="libCount"></span></h2><button class="btn primary" data-act="addBhajan">+ Add bhajan</button></div>
+      <div class="card">
+        <input id="lq" placeholder="Search by title...">
+        <div class="row3" style="margin-top:8px">
+          <select id="ldeity"></select><select id="llang"></select><select id="lshr"></select>
+        </div>
+        <div class="row2" style="margin-top:8px;align-items:center">
+          <select id="lsort">
+            <option value="title">Sort: Title A-Z</option>
+            <option value="oldest">Sort: Not sung for longest</option>
+            <option value="recent">Sort: Sung most recently</option>
+            <option value="most">Sort: Sung most often</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="lnolyr"> only bhajans with no lyrics</label>
+        </div>
+      </div>
+      <div id="libList"></div>
+    </section>
+
+    <section id="tab-build" hidden>
+      <div class="bar"><h2>Build a session list</h2><button class="btn small" data-act="newDraft">Start a new list</button></div>
+      <div class="card">
+        <div id="draftBanner" class="small muted" style="margin-bottom:4px"></div>
+        <div class="row2">
+          <label>Date<input type="date" id="dDate"></label>
+          <label>Session name (optional)<input id="dName" placeholder="e.g. Thursday Bhajans"></label>
+        </div>
+        <label>Notes (optional)<input id="dNotes"></label>
+      </div>
+      <h3>List <span class="muted small" id="itemCount"></span></h3>
+      <div id="itemsBox"></div>
+      <div class="card">
+        <label class="chk"><input type="checkbox" id="dSlides" checked> Make / update the Google Slides when I save</label>
+        <div class="btns">
+          <button class="btn primary" data-act="saveList">Save list</button>
+          <button class="btn" data-act="copyDraft">Copy for WhatsApp</button>
+          <button class="btn" data-act="printDraft">Print view</button>
+        </div>
+        <div id="saveResult"></div>
+      </div>
+      <h3>Add bhajans</h3>
+      <div class="card">
+        <div class="seg"><button data-act="pickMode" data-m="search" class="on">Search library</button><button data-act="pickMode" data-m="suggest">Suggest (not sung lately)</button></div>
+        <div id="pickSearch"><input id="pq" placeholder="Search by title..."><div id="pickResults"></div></div>
+        <div id="pickSuggest" hidden>
+          <div class="row3">
+            <label>Not sung for<select id="sgWeeks"><option value="0">any time</option><option value="4">4+ weeks</option><option value="8" selected>8+ weeks</option><option value="12">12+ weeks</option><option value="26">6+ months</option></select></label>
+            <label>Deity<select id="sgDeity"></select></label>
+            <label>Language<select id="sgLang"></select></label>
+          </div>
+          <label class="chk" style="margin-top:8px"><input type="checkbox" id="sgLyrics"> only bhajans with lyrics</label>
+          <div class="btns"><button class="btn" data-act="suggest">Suggest / shuffle</button></div>
+          <div id="suggestResults"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-lists" hidden>
+      <h2>Past lists</h2>
+      <div id="pastLists"></div>
+    </section>
+
+    <section id="tab-singers" hidden>
+      <div class="bar"><h2>Singers &amp; their keys</h2><button class="btn primary" data-act="addSinger">+ Add singer</button></div>
+      <input id="sq" placeholder="Search singers..." style="margin-bottom:10px">
+      <div id="singerList"></div>
+    </section>
+
+    <section id="tab-import" hidden>
+      <h2>Bulk import bhajans &amp; lyrics</h2>
+      <div class="card">
+        <p class="small muted" style="margin-top:0">Paste many bhajans at once. Separate bhajans with a line containing only <b>---</b> (use this if your lyrics have blank lines between verses), or with a blank line if there are no blank lines inside the lyrics. First line = title. Optional lines: <b>Deity:</b> <b>Language:</b> <b>Tempo:</b> <b>Ref gents:</b> <b>Ref ladies:</b> <b>Meaning:</b> <b>Link:</b>. Pitches are shown as western names (C, C#, D ...); Indian kattai numbers such as 1.5 or 'Kattai 5' are converted automatically. Every other line is the lyrics (line breaks are kept on the slides).</p>
+        <details><summary>Show an example</summary><pre class="lyr">Sai Ram Sai Shyam
+Deity: Sai Baba
+Ref gents: C
+Ref ladies: G
+Meaning: Salutations to Sai Rama and Sai Shyama
+Sai Ram Sai Shyam
+Sai Ram Sai Shyam
+Sai Ram Sai Shyam
+Sai Ram Sai Shyam
+---
+Ganesha Sharanam
+Deity: Ganesha
+Ref gents: D
+Ganesha sharanam
+Sharanam Ganesha</pre></details>
+        <textarea id="impText" rows="12" placeholder="Paste here..."></textarea>
+        <div class="btns"><button class="btn primary" data-act="impPreview">Preview</button><button class="btn ghost" data-act="impClear">Clear</button></div>
+      </div>
+      <div id="impPreview"></div>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <div class="bar"><h2>Settings</h2></div>
+      <div id="settingsBox"></div>
+    </section>
+
+  </main>
+</div>
+
+<datalist id="singerList2"></datalist>
+<datalist id="deityList"></datalist>
+<datalist id="langList"></datalist>
+<datalist id="bhajanTitleList"></datalist>
+
+<div class="modal" id="modal" hidden><div class="modal-box"><button class="modal-x noprint" data-act="closeModal" aria-label="Close">&times;</button><div id="modalBody"></div></div></div>
+<div id="busy" hidden><div id="busyMsg">Working...</div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+var S = { pass: '', data: null, bh: {}, singerBy: {}, sk: {}, draft: null, tab: 'inbox', pickMode: 'search', sugg: [], libLimit: 60, imp: null, ctx: null, printList: null, printLyrics: false };
+
+// ---------- helpers ----------
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
+function kn(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+function todayStr() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
+function parseD(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function fmtD(s) { var d = parseD(s); return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+function shortD(s) { var d = parseD(s); return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
+function daysAgo(s) { var d = parseD(s), t = parseD(todayStr()); return d && t ? Math.round((t - d) / 86400000) : null; }
+function agoText(s) {
+  if (!s) { return 'never sung'; }
+  var n = daysAgo(s);
+  if (n < 0) { return 'planned ' + shortD(s); }
+  if (n === 0) { return 'today'; }
+  if (n < 14) { return n + ' days ago'; }
+  if (n < 70) { return Math.round(n / 7) + ' weeks ago'; }
+  return Math.round(n / 30.4) + ' months ago';
+}
+function agoClass(s) { if (!s) { return 'g'; } var n = daysAgo(s); return n < 14 ? 'r' : (n < 56 ? 'a' : 'g'); }
+function lastBadge(b) {
+  return '<span class="badge ' + agoClass(b.lastSung) + '">' + (b.lastSung ? 'Last sung ' + esc(agoText(b.lastSung)) + ' (' + esc(shortD(b.lastSung)) + ')' : 'Never sung') + '</span>';
+}
+function toast(msg, bad) {
+  var t = $('toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = 'none'; }, bad ? 6000 : 2500);
+}
+function busy(msg) { $('busyMsg').textContent = msg || 'Working...'; $('busy').hidden = false; }
+function unbusy() { $('busy').hidden = true; }
+function uniq(arr) { var seen = {}, out = []; arr.forEach(function (x) { if (x && !seen[kn(x)]) { seen[kn(x)] = 1; out.push(x); } }); return out; }
+
+
+// ---------- pitch names (western) ----------
+var PN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+var KATTAI = { '1': 0, '1.5': 1, '2': 2, '2.5': 3, '3': 4, '4': 5, '4.5': 6, '5': 7, '5.5': 8, '6': 9, '6.5': 10, '7': 11 };
+// Converts kattai numbers / flats / words to a western name. strict -> '' when it is not a pitch, otherwise the text is kept.
+function normPitch(v, strict) {
+  var raw = String(v == null ? '' : v).trim();
+  if (!raw) { return ''; }
+  var s = raw.toLowerCase().replace(/\u266f/g, '#').replace(/\u266d/g, 'b').replace(/\u00bd/g, ' 1/2');
+  s = s.replace(/(\d)\s*(?:and\s*)?1\s*\/\s*2\b/g, '$1.5');
+  s = s.replace(/\b(kattai|kattay|katta|kattu|kattaii|scale|pitch|sruthi|shruthi|sruti|shruti|key|number|no)\b\.?/g, ' ');
+  s = s.split(/[\/,;|]|\bor\b/)[0].replace(/\s+/g, ' ').trim();
+  var m = /^(\d)(?:\.0+)?$/.exec(s) || /^(\d\.5)0*$/.exec(s);
+  if (m && Object.prototype.hasOwnProperty.call(KATTAI, m[1])) { return PN[KATTAI[m[1]]]; }
+  m = /^([a-g])\s*(#|b|sharp|flat)?\s*(?:m|min|minor|maj|major)?$/.exec(s);
+  if (m) {
+    var base = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[m[1]];
+    var acc = m[2] === '#' || m[2] === 'sharp' ? 1 : (m[2] === 'b' || m[2] === 'flat' ? -1 : 0);
+    return PN[(base + acc + 12) % 12];
+  }
+  return strict ? '' : raw;
+}
+function normPitchList(v) {
+  var s = String(v == null ? '' : v).replace(/(\d)\s*(?:and\s*)?1\s*\/\s*2\b/g, '$1.5'), seen = {}, out = [];
+  s.split(/[,;|\/]+/).forEach(function (x) { var p = normPitch(x, false); if (p && !seen[p]) { seen[p] = 1; out.push(p); } });
+  return out.join(', ');
+}
+function pitchSel(attrs, val) {
+  val = normPitch(val, false);
+  var o = '<option value="">-</option>';
+  PN.forEach(function (n) { o += '<option' + (n === val ? ' selected' : '') + '>' + n + '</option>'; });
+  if (val && PN.indexOf(val) < 0) { o += '<option selected>' + esc(val) + '</option>'; }
+  return '<select ' + attrs + '>' + o + '</select>';
+}
+function pitchSelLabel(label, id, val) { return '<label>' + label + pitchSel('id="' + id + '"', val) + '</label>'; }
+function voiceSelLabel(id, val) {
+  return '<label>Voice<select id="' + id + '">' + [['', 'Not set'], ['Gents', 'Gents'], ['Ladies', 'Ladies']].map(function (o) {
+    return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+}
+function otherKeysHtml(id, val) {
+  var have = normPitchList(val).split(', ');
+  return '<div id="' + id + '" class="pk">' + PN.map(function (n) { return '<label class="pkc"><input type="checkbox" value="' + n + '"' + (have.indexOf(n) >= 0 ? ' checked' : '') + '>' + n + '</label>'; }).join('') + '</div>';
+}
+function readOther(id) { return Array.prototype.map.call($(id).querySelectorAll('input:checked'), function (i) { return i.value; }).join(', '); }
+// Pitch box for approving a submission: entered by the admin, ideally after listening to the recording.
+function pitchBlock(idp, name, bhajanId) {
+  var s = findSinger(name), k = s && bhajanId ? S.sk[s.id + '|' + bhajanId] : null;
+  var pre = k && k.shruthi ? k.shruthi : (s ? s.defaultShruthi : '');
+  return '<div class="recbox" style="background:#eef6ee"><b>Singer\'s pitch</b> <span class="muted small">Listen to the recording, then choose the key ' + esc(name) + ' sang in. It is remembered for this singer and bhajan, and pre-filled when you pick them in a list.</span>' +
+    '<div class="row2">' + pitchSelLabel('Pitch', idp + '_pitch', pre) + voiceSelLabel(idp + '_voice', s ? s.gender : '') + '</div>' +
+    '<div class="small muted">' + (s ? 'Known singer' + (s.defaultShruthi ? ' - usual key ' + esc(s.defaultShruthi) : '') + (k && k.shruthi ? ' - last key for this bhajan ' + esc(k.shruthi) : '') : 'New singer - will be created when you approve.') + '</div></div>';
+}
+
+// ---------- server calls ----------
+// The page lives on GitHub Pages and talks to the Google web app with fetch() POSTs (text/plain, so no CORS preflight; Google's redirect is followed).
+// The passcode is sent with every call and checked on the server every time. It is never stored in this file.
+var API_URL = 'https://script.google.com/macros/s/AKfycbyfEQzO4XhQ1TghgSs2DTZvbVa5BWqk6loSX5IqLiRbJuXGVIXXdavoQt9jRbbSHhq0/exec';
+function post(args) {
+  var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+  var tm = ctl ? setTimeout(function () { ctl.abort(); }, 300000) : null;   // slides can take a while
+  return fetch(API_URL, {
+    method: 'POST', redirect: 'follow', credentials: 'omit',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn: 'admin', args: args }),
+    signal: ctl ? ctl.signal : undefined
+  }).then(function (res) {
+    if (tm) { clearTimeout(tm); }
+    if (!res.ok) { throw new Error('Could not reach the server (' + res.status + ')'); }
+    return res.text();
+  }, function () { if (tm) { clearTimeout(tm); } throw new Error('Could not reach the server. Please check your connection.'); })
+  .then(function (txt) { try { return JSON.parse(txt); } catch (e) { throw new Error('The server sent an unexpected reply. Please try again.'); } });
+}
+function api(action, payload, busyMsg) {
+  if (busyMsg) { busy(busyMsg); }
+  return post([S.pass, action, payload || {}]).then(function (r) {
+    unbusy();
+    if (r && r.ok) { return r.data; }
+    if (r && r.auth) { signOut(r.error); }
+    throw new Error((r && r.error) || 'Something went wrong');
+  }, function (e) { unbusy(); throw e; });
+}
+function fail(e) { toast(e.message || String(e), true); }
+function apply(res) { if (res && res.all) { setData(res.all); } return res; }
+
+// ---------- login ----------
+function signOut(msg) {
+  S.pass = ''; S.data = null;
+  try { sessionStorage.removeItem('bhajanPass'); } catch (e) { /* ignore */ }
+  $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('pass').value = '';
+}
+function signIn(pass) {
+  S.pass = pass;
+  busy('Signing in...');
+  return api('getAll').then(function (res) {
+    try { sessionStorage.setItem('bhajanPass', pass); } catch (e) { /* ignore */ }
+    $('login').hidden = true; $('app').hidden = false;
+    var dd = loadDraftLocal();
+    if (dd && !dd.id && !(dd.items || []).length && !dd.name && !dd.notes) { dd.date = thursdayStr(); }   // an untouched draft follows the coming Thursday
+    S.draft = dd || newDraft();
+    setData(res.all);
+    showTab('inbox');
+  }).catch(function (e) { unbusy(); signOutQuiet(e.message); });
+}
+function signOutQuiet(msg) { S.pass = ''; $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; }
+
+// ---------- data ----------
+function setData(all) {
+  S.data = all;
+  S.bh = {}; all.bhajans.forEach(function (b) { S.bh[b.id] = b; });
+  S.singerBy = {}; all.singers.forEach(function (s) { S.singerBy[norm(s.name)] = s; });
+  S.sk = {}; all.singerKeys.forEach(function (k) { S.sk[k.singerId + '|' + k.bhajanId] = k; });
+  fillDatalists();
+  renderAll();
+}
+function fillDatalists() {
+  var d = S.data;
+  $('singerList2').innerHTML = d.singers.map(function (s) { return '<option value="' + esc(s.name) + '">'; }).join('');
+  var deities = uniq(['Sai Baba', 'Ganesha', 'Shiva', 'Krishna', 'Rama', 'Devi', 'Hanuman', 'Subramanya', 'Guru'].concat(d.bhajans.map(function (b) { return b.deity; })));
+  var langs = uniq(['Sanskrit', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'English'].concat(d.bhajans.map(function (b) { return b.language; })));
+  $('deityList').innerHTML = deities.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+  $('langList').innerHTML = langs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+  $('bhajanTitleList').innerHTML = d.bhajans.map(function (b) { return '<option value="' + esc(b.title) + '">'; }).join('');
+  function opts(sel, label, values) {
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">' + label + '</option>' + values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
+    sel.value = cur;
+  }
+  var dv = uniq(d.bhajans.map(function (b) { return b.deity; })).sort(), lv = uniq(d.bhajans.map(function (b) { return b.language; })).sort();
+  var sv = uniq(d.bhajans.map(function (b) { return b.refGents; }).concat(d.bhajans.map(function (b) { return b.refLadies; }))).sort();
+  opts($('ldeity'), 'Any deity', dv); opts($('llang'), 'Any language', lv); opts($('lshr'), 'Any ref. shruthi', sv);
+  opts($('sgDeity'), 'Any deity', dv); opts($('sgLang'), 'Any language', lv);
+}
+
+// ---------- tabs ----------
+function showTab(t) {
+  S.tab = t;
+  ['inbox', 'library', 'build', 'lists', 'singers', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+  window.scrollTo(0, 0);
+}
+function renderAll() {
+  if (!S.data) { return; }
+  renderInbox(); renderLibrary(); renderBuilder(); renderLists(); renderSingers(); renderImport(); renderSettings();
+  var pend = S.data.submissions.filter(function (x) { return x.status === 'Pending'; }).length;
+  var ci = $('cntInbox'); ci.hidden = !pend; ci.textContent = pend;
+  var nw = S.data.singers.filter(function (s) { return s.isNew; }).length;
+  var cs = $('cntSingers'); cs.hidden = !nw; cs.textContent = nw + ' new';
+}
+
+// ---------- modal ----------
+function openModal(html) { $('modalBody').innerHTML = html; $('modal').hidden = false; $('modal').scrollTop = 0; }
+function closeModal() { $('modal').hidden = true; $('modalBody').innerHTML = ''; S.ctx = null; }
+
+// ---------- forms ----------
+function inp(label, id, val, extra) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val) + '" ' + (extra || '') + '></label>'; }
+function ta(label, id, val, rows) { return '<label>' + label + '<textarea id="' + id + '" rows="' + (rows || 4) + '">' + esc(val) + '</textarea></label>'; }
+function tempoSel(val) {
+  return '<label>Tempo<select id="bf_tempo">' + ['', 'Slow', 'Medium', 'Fast'].map(function (t) {
+    return '<option value="' + t + '"' + (t === val ? ' selected' : '') + '>' + (t || 'Not set') + '</option>';
+  }).join('') + '</select></label>';
+}
+function bhajanFormHtml(b) {
+  return inp('Title / first line *', 'bf_title', b.title || '') +
+    '<div class="row2">' + inp('Deity', 'bf_deity', b.deity || '', 'list="deityList"') + inp('Language', 'bf_language', b.language || '', 'list="langList"') + '</div>' +
+    '<div class="row3">' + pitchSelLabel('Reference pitch - gents', 'bf_refGents', b.refGents || '') + pitchSelLabel('Reference pitch - ladies', 'bf_refLadies', b.refLadies || '') + tempoSel(b.tempo || '') + '</div>' +
+    ta('Lyrics (line breaks are kept on the slides)', 'bf_lyrics', b.lyrics || '', 10) +
+    ta('Meaning', 'bf_meaning', b.meaning || '', 3) +
+    inp('Audio / YouTube link', 'bf_link', b.link || '') +
+    inp('Notes', 'bf_notes', b.notes || '') +
+    '<label class="chk" style="margin-top:8px"><input type="checkbox" id="bf_hide"' + (b.publicHidden ? ' checked' : '') + '> Hide this bhajan from the public Lyrics page</label>';
+}
+function readBhajanForm() {
+  return { title: $('bf_title').value, deity: $('bf_deity').value, language: $('bf_language').value, refGents: $('bf_refGents').value,
+    refLadies: $('bf_refLadies').value, tempo: $('bf_tempo').value, lyrics: $('bf_lyrics').value, meaning: $('bf_meaning').value,
+    link: $('bf_link').value, notes: $('bf_notes').value, publicHidden: $('bf_hide').checked };
+}
+function readBhajanExtras(b) {
+  if ($('bf_recBy')) { b.recordingBy = $('bf_recBy').value; }
+  if ($('bf_clearRec') && $('bf_clearRec').checked) { b.clearRecording = true; }
+  return b;
+}
+
+// ---------- RECORDINGS (admin only) ----------
+function recUrl(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
+function recBoxHtml(id, label) {
+  return '<div class="recbox"><div class="small"><b>&#127911; ' + esc(label || 'Recording') + '</b></div><div class="recplay"><button class="btn small" data-act="playRec" data-id="' + esc(id) + '">&#9654; Play here</button> <a class="btn small" href="' + recUrl(id) + '" target="_blank" rel="noopener">Open in Drive</a></div></div>';
+}
+
+// ---------- INBOX ----------
+var ORDN = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
+function renderInbox() {
+  var show = $('showRej').checked;
+  var list = S.data.submissions.filter(function (x) { return show ? true : x.status === 'Pending'; });
+  if (!list.length) { $('inboxList').innerHTML = '<div class="card muted">Nothing waiting. New submissions from members will appear here.</div>'; return; }
+  var cardOf = function (x) {
+    var lb = x.linkedBhajanId ? S.bh[x.linkedBhajanId] : null;
+    var dup = lb ? null : findDup(x.title);
+    var pending = x.status === 'Pending';
+    var head = '<div class="bar"><b>' + esc(lb ? lb.title : x.title) + '</b>' + (lb ? '<span class="badge g">In library</span>' : '<span class="badge a">Not in library yet</span>') + (x.choice ? '<span class="badge n">' + ORDN[x.choice] + ' choice</span>' : '') + (x.status === 'Rejected' ? '<span class="badge r">Rejected</span>' : '') + '</div>' +
+      '<div class="muted small">From <b>' + esc(x.name) + '</b> · ' + esc(x.timestamp) + '</div>';
+    var body = '';
+    if (lb) {
+      body += '<div class="small">' + esc([lb.deity, lb.language].filter(Boolean).join(' · ')) + (lb.refGents || lb.refLadies ? ' · Ref gents <b>' + esc(lb.refGents || '-') + '</b> / ladies <b>' + esc(lb.refLadies || '-') + '</b>' : '') + '</div>';
+    } else {
+      if (x.firstLine) { body += '<div class="small">First line typed by member: <i>' + esc(x.firstLine) + '</i></div>'; }
+      body += '<div class="small muted">You fill in deity, lyrics etc. when you review it.</div>';
+    }
+    var legacy = [x.deity, x.language, x.tempo].filter(Boolean).join(' · ');
+    if (legacy) { body += '<div class="small">' + esc(legacy) + '</div>'; }
+    if (x.shruthi && pending && !lb) { body += '<div class="small">Key given (older submission): <b>' + esc(x.shruthi) + '</b>' + (x.voice ? ' (' + esc(x.voice) + ')' : '') + '</div>'; }
+    if (dup) { body += '<div class="warn small">&#9888;&#65039; A bhajan called "' + esc(dup.title) + '" is already in the library.</div>'; }
+    if (x.recordingId) { body += recBoxHtml(x.recordingId, 'Recording from ' + x.name); }
+    if (x.lyrics) { body += '<details><summary>Lyrics</summary><pre class="lyr">' + esc(x.lyrics) + '</pre></details>'; }
+    if (x.meaning) { body += '<details><summary>Meaning</summary><pre class="lyr">' + esc(x.meaning) + '</pre></details>'; }
+    if (/^https?:\/\//i.test(x.link)) { body += '<div><a href="' + esc(x.link) + '" target="_blank" rel="noopener">Open link</a></div>'; }
+    if (x.notes) { body += '<div class="small"><b>Notes:</b> ' + esc(x.notes) + '</div>'; }
+    var btns;
+    if (!pending) {
+      btns = '<button class="btn" data-act="restore" data-id="' + esc(x.id) + '">Restore to inbox</button><button class="btn danger" data-act="delSub" data-id="' + esc(x.id) + '">Delete</button>';
+    } else if (lb) {
+      var att = '';
+      if (x.recordingId) {
+        att = lb.recordingId ? '<label class="chk"><input type="checkbox" id="pr_' + esc(x.id) + '"> Replace this bhajan\'s current recording with this one</label>'
+          : '<label class="chk"><input type="checkbox" id="pa_' + esc(x.id) + '" checked> Attach this recording to the bhajan</label>';
+      }
+      body += pitchBlock('x_' + x.id, x.name, lb.id) + att;
+      btns = '<button class="btn primary" data-act="approveLinked" data-id="' + esc(x.id) + '">Approve</button><button class="btn danger" data-act="reject" data-id="' + esc(x.id) + '">Reject</button>';
+    } else {
+      btns = '<button class="btn primary" data-act="review" data-id="' + esc(x.id) + '">Review &amp; approve</button><button class="btn danger" data-act="reject" data-id="' + esc(x.id) + '">Reject</button>';
+    }
+    return '<div class="card">' + head + body + '<div class="btns">' + btns + '</div></div>';
+  };
+  // group by person and week (Monday-Sunday); within a group, in the order they were chosen (1st, 2nd, 3rd ...)
+  var groups = [], gmap = {};
+  list.forEach(function (x) {
+    var k = norm(x.name) + '|' + (x.week || '');
+    if (!gmap[k]) { gmap[k] = { name: x.name, week: x.week, items: [] }; groups.push(gmap[k]); }
+    gmap[k].items.push(x);
+  });
+  function lastTs(g) { var m = ''; g.items.forEach(function (x) { if (x.timestamp > m) { m = x.timestamp; } }); return m; }
+  groups.forEach(function (g) { g.items.sort(function (a, b) { return a.timestamp < b.timestamp ? -1 : (a.timestamp > b.timestamp ? 1 : (a.choice || 0) - (b.choice || 0)); }); });
+  groups.sort(function (a, b) { var la = lastTs(a), lb = lastTs(b); return la < lb ? 1 : (la > lb ? -1 : 0); });
+  $('inboxList').innerHTML = groups.map(function (g) {
+    var pend = g.items.filter(function (x) { return x.status === 'Pending'; }).length;
+    return '<div class="grp"><div class="grphead"><b>' + esc(g.name) + '</b> <span class="muted">&middot; for ' + esc(g.week ? fmtThu(g.week) : '?') + ' &middot; ' + g.items.length + ' bhajan' + (g.items.length === 1 ? '' : 's') + (pend ? ', ' + pend + ' waiting' : '') + '</span></div>' + g.items.map(cardOf).join('') + '</div>';
+  }).join('');
+}
+function findDup(title, exceptId) {
+  var n = norm(title), out = null;
+  S.data.bhajans.forEach(function (b) { if (!out && b.id !== exceptId && norm(b.title) === n && n) { out = b; } });
+  return out;
+}
+function subById(id) { return S.data.submissions.filter(function (x) { return x.id === id; })[0]; }
+
+// ---------- LIBRARY ----------
+function renderLibrary() {
+  var q = norm($('lq').value), dd = $('ldeity').value, lg = $('llang').value, sh = kn($('lshr').value), nl = $('lnolyr').checked, sort = $('lsort').value;
+  var arr = S.data.bhajans.filter(function (b) {
+    if (q && norm(b.title).indexOf(q) < 0) { return false; }
+    if (dd && kn(b.deity) !== kn(dd)) { return false; }
+    if (lg && kn(b.language) !== kn(lg)) { return false; }
+    if (sh && kn(b.refGents) !== sh && kn(b.refLadies) !== sh) { return false; }
+    if (nl && b.lyrics) { return false; }
+    return true;
+  });
+  arr.sort(function (a, b) {
+    if (sort === 'oldest') { return (a.lastSung || '') < (b.lastSung || '') ? -1 : ((a.lastSung || '') > (b.lastSung || '') ? 1 : a.title.localeCompare(b.title)); }
+    if (sort === 'recent') { return (a.lastSung || '') < (b.lastSung || '') ? 1 : ((a.lastSung || '') > (b.lastSung || '') ? -1 : a.title.localeCompare(b.title)); }
+    if (sort === 'most') { return b.timesSung - a.timesSung || a.title.localeCompare(b.title); }
+    return a.title.localeCompare(b.title);
+  });
+  var total = S.data.bhajans.length, noL = S.data.bhajans.filter(function (b) { return !b.lyrics; }).length;
+  $('libCount').textContent = '(' + arr.length + ' of ' + total + (noL ? ', ' + noL + ' without lyrics' : '') + ')';
+  if (!arr.length) { $('libList').innerHTML = '<div class="card muted">' + (total ? 'No bhajans match.' : 'The library is empty. Approve submissions, use + Add bhajan, or the Import tab.') + '</div>'; return; }
+  var shown = arr.slice(0, S.libLimit);
+  $('libList').innerHTML = shown.map(function (b) {
+    var meta = [b.deity, b.language, b.tempo].filter(Boolean).join(' · ');
+    return '<div class="card"><div class="bar"><b>' + esc(b.title) + '</b>' + (b.lyrics ? '' : '<span class="badge a">no lyrics</span>') + (b.recordingId ? '<span class="badge n">&#127911; recording</span>' : '') + '</div>' +
+      (meta ? '<div class="muted small">' + esc(meta) + '</div>' : '') +
+      '<div class="small">Ref gents <b>' + esc(b.refGents || '-') + '</b> · Ref ladies <b>' + esc(b.refLadies || '-') + '</b></div>' +
+      '<div style="margin-top:4px">' + lastBadge(b) + ' <span class="muted small">sung ' + b.timesSung + ' time' + (b.timesSung === 1 ? '' : 's') + '</span></div>' +
+      '<div class="btns"><button class="btn small" data-act="editBhajan" data-id="' + esc(b.id) + '">Edit / add lyrics</button><button class="btn small primary" data-act="addToDraft" data-id="' + esc(b.id) + '">+ Add to list</button></div></div>';
+  }).join('') + (arr.length > shown.length ? '<div class="btns"><button class="btn" data-act="moreLib">Show more (' + (arr.length - shown.length) + ' left)</button></div>' : '');
+}
+function openBhajan(b, ctx) {
+  S.ctx = ctx;
+  var info = '';
+  if (b.id) {
+    info = '<p class="muted small">Last sung: ' + (b.lastSung ? esc(fmtD(b.lastSung)) : 'never') + ' · sung ' + b.timesSung + ' times. ' +
+      '<label style="font-weight:400">Sung before you started using this tool? Date: <input type="date" id="bf_prev" value="' + esc(b.previousLastSung || '') + '" style="width:auto"></label></p>';
+  }
+  var recHtml = '';
+  if (ctx.mode === 'approve' && ctx.rec) {
+    recHtml = recBoxHtml(ctx.rec.id, 'Recording submitted with this bhajan') + '<label class="chk"><input type="checkbox" id="bf_attach" checked> Attach this recording to the bhajan</label>' + inp('Sung by (kept with the recording)', 'bf_recBy', ctx.rec.by || '', 'list="singerList2"');
+  } else if (b.id && b.recordingId) {
+    recHtml = recBoxHtml(b.recordingId, 'Attached recording') + inp('Sung by', 'bf_recBy', b.recordingBy || '', 'list="singerList2"') + '<label class="chk"><input type="checkbox" id="bf_clearRec"> Remove this recording from the bhajan (the file stays in your Drive)</label>';
+  }
+  if (ctx.mode === 'approve') { recHtml += pitchBlock('bf', ctx.subName || '', ''); }
+  openModal('<h2>' + (ctx.mode === 'approve' ? 'Review submission' : (b.id ? 'Edit bhajan' : 'Add bhajan')) + '</h2>' + (ctx.note || '') + info + recHtml +
+    bhajanFormHtml(b) +
+    '<div class="btns">' + (ctx.mode === 'approve' ? '<button class="btn primary" data-act="doApprove">Approve &amp; add to library</button>' : '<button class="btn primary" data-act="doSaveBhajan">Save</button>') +
+    (b.id ? '<button class="btn danger" data-act="doDeleteBhajan">Delete</button>' : '') +
+    '<button class="btn ghost" data-act="closeModal">Cancel</button></div>');
+}
+
+// ---------- KEYS / DRAFT ----------
+function findSinger(name) { return name ? S.singerBy[norm(name)] || null : null; }
+// Order: (a) the key this singer last sang this bhajan in, (b) the bhajan's reference pitch for their voice, (c) the singer's usual key
+function pickKey(singer, b) {
+  if (!singer || !b) { return { value: '', label: '' }; }
+  var k = S.sk[singer.id + '|' + b.id];
+  if (k && k.shruthi) { return { value: k.shruthi, label: singer.name + ' last sang it in ' + k.shruthi + (k.lastSung ? ' (' + shortD(k.lastSung) + ')' : '') }; }
+  var ref = singer.gender === 'Gents' ? b.refGents : (singer.gender === 'Ladies' ? b.refLadies : '');
+  if (ref) { return { value: ref, label: 'reference pitch for ' + singer.gender.toLowerCase() + ' (' + ref + ')' }; }
+  if (singer.defaultShruthi) { return { value: singer.defaultShruthi, label: singer.name + "'s usual key" + (singer.gender ? '' : ' (no gents/ladies set, so reference pitch not applied)') }; }
+  return { value: '', label: '' };
+}
+// The centre meets on Thursdays: a new list defaults to the bhajan Thursday (today if it is Thursday, otherwise the next one; London time).
+function londonYMD() {
+  try {
+    var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    if (p.year && p.month && p.day) { return p.year + '-' + p.month + '-' + p.day; }
+  } catch (e) { /* fall through */ }
+  return todayStr();
+}
+function thursdayStr() {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(londonYMD()); var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  var d = new Date(t + ((4 - new Date(t).getUTCDay() + 7) % 7) * 86400000);
+  function p2(x) { return (x < 10 ? '0' : '') + x; }
+  return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+}
+function fmtThu(s) { return fmtD(s).replace(',', ''); }
+function newDraft() { return { id: '', date: thursdayStr(), name: '', notes: '', items: [], slidesUrl: '', slidesId: '' }; }
+function saveDraftLocal() { try { localStorage.setItem('bhajanDraft', JSON.stringify(S.draft)); } catch (e) { /* ignore */ } }
+function loadDraftLocal() {
+  try {
+    var d = JSON.parse(localStorage.getItem('bhajanDraft') || 'null');
+    if (d && d.items) { d.items.forEach(function (it) { it.shruthi = normPitch(it.shruthi, false); }); return d; }
+    return null;
+  } catch (e) { return null; }
+}
+function draftFromList(l) {
+  S.draft = { id: l.id, date: l.date, name: l.name || '', notes: l.notes || '', slidesUrl: l.slidesUrl || '', slidesId: l.slidesId || '',
+    items: l.items.map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId, singer: it.singer, shruthi: normPitch(it.shruthi, false), notes: it.notes, srcLabel: '' }; }) };
+  saveDraftLocal();
+}
+function addToDraft(id) {
+  var b = S.bh[id]; if (!b) { return; }
+  S.draft.items.push({ bhajanId: id, title: b.title, singerId: '', singer: '', shruthi: '', notes: '', srcLabel: '' });
+  saveDraftLocal(); renderBuilder(); toast('Added: ' + b.title);
+}
+function hintsHtml(it, i) {
+  var b = S.bh[it.bhajanId], s = findSinger(it.singer), chips = [];
+  var k = s && b ? S.sk[s.id + '|' + b.id] : null;
+  if (k && k.shruthi) { chips.push(['Last sang: ' + k.shruthi + (k.lastSung ? ' (' + shortD(k.lastSung) + ')' : ''), k.shruthi]); }
+  if (b && b.refGents) { chips.push(['Ref gents: ' + b.refGents, b.refGents]); }
+  if (b && b.refLadies) { chips.push(['Ref ladies: ' + b.refLadies, b.refLadies]); }
+  if (s && s.defaultShruthi) { chips.push(['Usual: ' + s.defaultShruthi, s.defaultShruthi]); }
+  return '<div class="chips">' + chips.map(function (c) {
+    return '<button type="button" class="chip" data-act="useKey" data-i="' + i + '" data-v="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
+  }).join('') + '</div>' + (it.srcLabel ? '<div class="src">Auto-filled from: ' + esc(it.srcLabel) + '</div>' : '');
+}
+function itemHtml(it, i) {
+  var b = S.bh[it.bhajanId];
+  var meta = b ? [b.deity, b.language, b.tempo].filter(Boolean).join(' · ') : '(not in library)';
+  return '<div class="item"><div class="item-top"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="ititle">' + esc(it.title) + '</div>' +
+    '<div class="muted small">' + esc(meta) + ' ' + (b ? lastBadge(b) : '') + (b && !b.lyrics ? ' <span class="badge a">no lyrics</span>' : '') + '</div></div>' +
+    '<div class="mv"><button class="btn small ghost" data-act="up" data-i="' + i + '" aria-label="Move up">&#9650;</button><button class="btn small ghost" data-act="down" data-i="' + i + '" aria-label="Move down">&#9660;</button><button class="btn small danger" data-act="remove" data-i="' + i + '" aria-label="Remove">&#10005;</button></div></div>' +
+    '<div class="row2"><label>Lead singer<input list="singerList2" data-f="singer" data-i="' + i + '" value="' + esc(it.singer) + '" placeholder="Choose or type a name"></label>' +
+    '<label>Shruthi' + pitchSel('data-f="shruthi" data-i="' + i + '"', it.shruthi) + '</label></div>' +
+    hintsHtml(it, i) +
+    '<input data-f="notes" data-i="' + i + '" value="' + esc(it.notes) + '" placeholder="Note (optional)" style="margin-top:6px">' +
+    '</div>';
+}
+function slidesLinksHtml(id, url, sid) {
+  if (!url) { return '<button class="btn small" data-act="regen" data-id="' + esc(id) + '">Make slides</button>'; }
+  return '<a class="btn small" href="' + esc(url) + '" target="_blank" rel="noopener">Open Google Slides</a> ' +
+    '<a class="btn small" href="https://docs.google.com/presentation/d/' + esc(sid) + '/export/pptx" target="_blank" rel="noopener">Download PowerPoint</a> ' +
+    '<button class="btn small" data-act="regen" data-id="' + esc(id) + '">Regenerate slides</button>';
+}
+function renderBuilder() {
+  var d = S.draft; if (!d) { return; }
+  $('dDate').value = d.date; $('dName').value = d.name; $('dNotes').value = d.notes;
+  var sl = d.id ? listById(d.id) : null;
+  $('draftBanner').innerHTML = d.id ? 'Editing a saved list. Saving updates it (and its slides). ' + (sl ? pubBadge(sl) + ' <span class="btns" style="display:inline-flex;margin:0">' + pubButton(sl) + '</span>' : '') : 'New list (not saved yet). Your draft is kept on this device. New lists are private until you make them visible.';
+  $('itemCount').textContent = d.items.length ? '(' + d.items.length + ')' : '';
+  $('itemsBox').innerHTML = d.items.length ? d.items.map(itemHtml).join('') : '<div class="card muted">No bhajans yet. Search the library or tap "Suggest" below.</div>';
+  renderPicker();
+}
+function inDraft(id) { return S.draft.items.some(function (x) { return x.bhajanId === id; }); }
+function pickRow(b) {
+  var added = inDraft(b.id);
+  return '<div class="pick"><div class="grow"><b>' + esc(b.title) + '</b><div class="muted small">' + esc([b.deity, b.language, b.tempo].filter(Boolean).join(' · ')) +
+    ' · Ref G <b>' + esc(b.refGents || '-') + '</b> / L <b>' + esc(b.refLadies || '-') + '</b></div><div>' + lastBadge(b) + (b.lyrics ? '' : ' <span class="badge a">no lyrics</span>') + '</div></div>' +
+    '<button class="btn small ' + (added ? 'ghost' : 'primary') + '" data-act="addToDraft" data-id="' + esc(b.id) + '">' + (added ? 'Added +' : 'Add') + '</button></div>';
+}
+function renderPicker() {
+  var q = norm($('pq').value);
+  var res = S.data.bhajans.filter(function (b) { return !q || norm(b.title).indexOf(q) >= 0; }).sort(function (a, b) { return a.title.localeCompare(b.title); });
+  $('pickResults').innerHTML = res.slice(0, 30).map(pickRow).join('') + (res.length > 30 ? '<div class="muted small">Showing 30 of ' + res.length + '. Type to narrow down.</div>' : '') + (res.length ? '' : '<div class="muted">No matches.</div>');
+  $('suggestResults').innerHTML = S.sugg.length ? S.sugg.map(function (id) { return S.bh[id] ? pickRow(S.bh[id]) : ''; }).join('') : '<div class="muted small" style="margin-top:8px">Tap "Suggest / shuffle". Bhajans never sung come first, then the ones not sung for longest.</div>';
+}
+function suggest() {
+  var weeks = +$('sgWeeks').value, dd = $('sgDeity').value, lg = $('sgLang').value, needL = $('sgLyrics').checked;
+  var pool = S.data.bhajans.filter(function (b) {
+    if (inDraft(b.id)) { return false; }
+    if (dd && kn(b.deity) !== kn(dd)) { return false; }
+    if (lg && kn(b.language) !== kn(lg)) { return false; }
+    if (needL && !b.lyrics) { return false; }
+    if (weeks && b.lastSung) { var n = daysAgo(b.lastSung); if (n !== null && n < weeks * 7) { return false; } }
+    return true;
+  });
+  pool.sort(function (a, b) { return (a.lastSung || '') < (b.lastSung || '') ? -1 : ((a.lastSung || '') > (b.lastSung || '') ? 1 : 0); });
+  var top = pool.slice(0, 30);
+  for (var i = top.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = top[i]; top[i] = top[j]; top[j] = t; }
+  S.sugg = top.slice(0, 10).map(function (b) { return b.id; });
+  renderPicker();
+  if (!S.sugg.length) { toast('No bhajans match those settings.', true); }
+}
+function stripItems(d) {
+  return d.items.map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId || '', singer: it.singer || '', shruthi: it.shruthi || '', notes: it.notes || '' }; });
+}
+function saveList() {
+  var d = S.draft;
+  if (!d.date) { toast('Choose a date first.', true); return; }
+  if (!d.items.length) { toast('Add at least one bhajan.', true); return; }
+  var makeSlides = $('dSlides').checked;
+  var noLyr = d.items.filter(function (it) { var b = S.bh[it.bhajanId]; return b && !b.lyrics; }).length;
+  if (makeSlides && noLyr && !confirm(noLyr + ' bhajan(s) have no lyrics yet, so their slides will show only the title. Save anyway?')) { return; }
+  api('saveList', { list: { id: d.id, date: d.date, name: d.name, notes: d.notes, items: stripItems(d) }, makeSlides: makeSlides },
+    makeSlides ? 'Saving the list and making the slides... this can take up to 30 seconds.' : 'Saving...').then(function (res) {
+    apply(res);
+    var l = S.data.lists.filter(function (x) { return x.id === res.listId; })[0];
+    if (l) { draftFromList(l); }
+    renderBuilder();
+    var html = '<div class="ok">&#9989; List saved. Last-sung dates and each singer\'s keys have been updated.';
+    if (res.slides) { html += '<div class="btns">' + slidesLinksHtml(res.listId, res.slides.url, res.slides.id) + '</div>'; }
+    html += '</div>';
+    if (res.slidesError) { html += '<div class="warn">The list is saved, but the slides could not be made: ' + esc(res.slidesError) + '<div class="btns"><button class="btn small" data-act="regen" data-id="' + esc(res.listId) + '">Try slides again</button></div></div>'; }
+    $('saveResult').innerHTML = html;
+  }).catch(fail);
+}
+
+// ---------- text / print ----------
+function listText(l) {
+  var t = '*' + (l.name || 'Bhajan list') + '*\n' + fmtD(l.date) + '\n\n';
+  l.items.forEach(function (it, i) {
+    t += (i + 1) + '. ' + it.title;
+    var bits = [];
+    if (it.singer) { bits.push(it.singer); }
+    if (it.shruthi) { bits.push('(' + it.shruthi + ')'); }
+    if (bits.length) { t += ' - ' + bits.join(' '); }
+    t += '\n';
+  });
+  return t.trim() + '\n\nOm Sri Sai Ram \uD83D\uDE4F';
+}
+function copyText(text) {
+  var done = function () { toast('Copied. Now paste it into WhatsApp.'); };
+  var fallback = function () {
+    var ok = false;
+    try {
+      var ta2 = document.createElement('textarea'); ta2.value = text; ta2.style.position = 'fixed'; ta2.style.opacity = '0';
+      document.body.appendChild(ta2); ta2.focus(); ta2.select(); ok = document.execCommand('copy'); document.body.removeChild(ta2);
+    } catch (e) { ok = false; }
+    if (ok) { done(); return; }
+    openModal('<h2>Copy this text</h2><p class="muted small">Select all and copy:</p><textarea id="copyBox" rows="12" readonly>' + esc(text) + '</textarea><div class="btns"><button class="btn" data-act="closeModal">Close</button></div>');
+    var cb = $('copyBox'); cb.focus(); cb.select();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+}
+function printHtml(l, withLyrics) {
+  var rows = l.items.map(function (it, i) {
+    var b = S.bh[it.bhajanId] || {};
+    return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(it.title) + '</b>' + (it.notes ? '<br><i>' + esc(it.notes) + '</i>' : '') +
+      (withLyrics && b.lyrics ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(b.lyrics) + '</div>' : '') + '</td><td>' + esc(b.deity || '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
+  }).join('');
+  return '<div class="printable"><h1>' + esc(l.name || 'Bhajan list') + '</h1><div>' + esc(fmtD(l.date)) + '</div>' + (l.notes ? '<div><i>' + esc(l.notes) + '</i></div>' : '') +
+    '<table class="pl"><tr><th>#</th><th>Bhajan</th><th>Deity</th><th>Lead singer</th><th>Shruthi</th></tr>' + rows + '</table></div>';
+}
+function openPrint(l, withLyrics) {
+  S.printList = l; S.printLyrics = !!withLyrics;
+  openModal('<div class="noprint btns" style="margin-bottom:10px"><button class="btn primary" data-act="doPrint">Print</button><button class="btn" data-act="togglePrintLyrics">' + (withLyrics ? 'Hide lyrics' : 'Include lyrics') + '</button><button class="btn ghost" data-act="closeModal">Close</button></div>' + printHtml(l, withLyrics));
+}
+
+// ---------- PAST LISTS ----------
+function renderLists() {
+  var ls = S.data.lists;
+  if (!ls.length) { $('pastLists').innerHTML = '<div class="card muted">No saved lists yet. Build one in the "Build list" tab.</div>'; return; }
+  $('pastLists').innerHTML = ls.map(function (l) {
+    return '<div class="card"><div class="bar"><div><b>' + esc(fmtD(l.date)) + '</b> ' + esc(l.name || '') + ' ' + pubBadge(l) + '</div><span class="muted small">' + l.items.length + ' bhajans</span></div>' +
+      (l.notes ? '<div class="muted small">' + esc(l.notes) + '</div>' : '') +
+      '<ol class="pitems">' + l.items.map(function (it) { return '<li>' + esc(it.title) + (it.singer || it.shruthi ? ' <span class="muted">- ' + esc([it.singer, it.shruthi].filter(Boolean).join(', ')) + '</span>' : '') + '</li>'; }).join('') + '</ol>' +
+      '<div class="btns">' + pubButton(l) + '</div>' +
+      '<div class="btns">' + slidesLinksHtml(l.id, l.slidesUrl, l.slidesId) + '</div>' +
+      '<div class="btns"><button class="btn small primary" data-act="editList" data-id="' + esc(l.id) + '">Edit in builder</button><button class="btn small" data-act="copyList" data-id="' + esc(l.id) + '">Copy for WhatsApp</button><button class="btn small" data-act="printList" data-id="' + esc(l.id) + '">Print view</button><button class="btn small danger" data-act="delList" data-id="' + esc(l.id) + '">Delete</button></div></div>';
+  }).join('');
+}
+function pubBadge(l) { return l.published ? '<span class="badge g">Visible to everyone</span>' : '<span class="badge">Private</span>'; }
+function pubButton(l) {
+  return l.published ? '<button class="btn small" data-act="togglePub" data-id="' + esc(l.id) + '" data-v="0">Hide again</button><span class="muted small">Members can read these lyrics on the "This week" page.</span>'
+    : '<button class="btn small primary" data-act="togglePub" data-id="' + esc(l.id) + '" data-v="1">Make visible to everyone</button><span class="muted small">Private until you do. Shows the bhajans and lyrics on the public "This week" page.</span>';
+}
+function listById(id) { return S.data.lists.filter(function (l) { return l.id === id; })[0]; }
+
+// ---------- SINGERS ----------
+function renderSingers() {
+  var q = norm($('sq').value);
+  var arr = S.data.singers.filter(function (s) { return !q || norm(s.name).indexOf(q) >= 0; }).sort(function (a, b) { return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || a.name.localeCompare(b.name); });
+  if (!arr.length) { $('singerList').innerHTML = '<div class="card muted">' + (S.data.singers.length ? 'No singers match.' : 'No singers yet. They are added automatically from submissions and saved lists, or tap + Add singer.') + '</div>'; return; }
+  var counts = {};
+  S.data.singerKeys.forEach(function (k) { counts[k.singerId] = (counts[k.singerId] || 0) + 1; });
+  $('singerList').innerHTML = arr.map(function (s) {
+    return '<div class="card"><div class="bar"><div><b>' + esc(s.name) + '</b> ' + (s.gender ? '<span class="badge">' + esc(s.gender) + '</span> ' : '') + (s.isNew ? '<span class="badge n">New - please review</span>' : '') + '</div>' +
+      '<button class="btn small" data-act="editSinger" data-id="' + esc(s.id) + '">Open</button></div>' +
+      '<div class="small">Usual key: <b>' + esc(s.defaultShruthi || '-') + '</b>' + (s.otherKeys ? ' · Also: ' + esc(s.otherKeys) : '') + ' · <span class="muted">' + (counts[s.id] || 0) + ' bhajans with a remembered key</span></div></div>';
+  }).join('');
+}
+function openSinger(id) {
+  var s = id ? S.data.singers.filter(function (x) { return x.id === id; })[0] : { id: '', name: '', gender: '', defaultShruthi: '', otherKeys: '', phone: '', notes: '' };
+  if (!s) { return; }
+  S.ctx = { mode: 'singer', id: s.id };
+  var h = '<h2>' + (id ? esc(s.name) : 'Add singer') + '</h2>' +
+    (s.isNew ? '<div class="warn small">Added automatically from a submission or a list. Check the details, then press Save to mark it as reviewed.</div>' : '') +
+    inp('Name *', 'sf_name', s.name) +
+    '<div class="row2"><label>Voice<select id="sf_gender">' + [['', 'Not set'], ['Gents', 'Gents'], ['Ladies', 'Ladies']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === s.gender ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    pitchSelLabel('Usual (default) shruthi', 'sf_def', s.defaultShruthi) + '</div>' +
+    '<label>Other keys they sing in (tick any)</label>' + otherKeysHtml('sf_other', s.otherKeys) +
+    '<div class="row2">' + inp('Phone (optional)', 'sf_phone', s.phone) + inp('Notes (optional)', 'sf_notes', s.notes) + '</div>' +
+    '<div class="btns"><button class="btn primary" data-act="doSaveSinger">Save</button>' + (id ? '<button class="btn danger" data-act="doDeleteSinger">Delete singer</button>' : '') + '<button class="btn ghost" data-act="closeModal">Close</button></div>';
+  if (id) {
+    var keys = S.data.singerKeys.filter(function (k) { return k.singerId === id; }).sort(function (a, b) { return (b.lastSung || '') < (a.lastSung || '') ? -1 : ((b.lastSung || '') > (a.lastSung || '') ? 1 : a.bhajan.localeCompare(b.bhajan)); });
+    h += '<h3>Bhajans ' + esc(s.name) + ' has led, and the key (' + keys.length + ')</h3><p class="muted small" style="margin-top:0">This key is filled in automatically the next time you pick this singer for the same bhajan. It updates every time you save a list.</p>';
+    h += keys.length ? keys.map(function (k) {
+      var src = k.source === 'list' ? 'from saved lists' : (k.source === 'submission' ? 'from their submission' : 'set by you');
+      return '<div class="pick"><div class="grow"><b>' + esc(k.bhajan) + '</b><div class="muted small">' + (k.lastSung ? 'last sung ' + esc(fmtD(k.lastSung)) + ' · ' : 'not sung yet · ') + k.timesSung + ' time' + (k.timesSung === 1 ? '' : 's') + ' · ' + src + '</div></div>' +
+        pitchSel('id="k_' + esc(k.bhajanId) + '" style="width:90px"', k.shruthi) +
+        '<button class="btn small" data-act="saveKey" data-b="' + esc(k.bhajanId) + '">Save</button><button class="btn small danger" data-act="delKey" data-b="' + esc(k.bhajanId) + '" aria-label="Forget this key">&#10005;</button></div>';
+    }).join('') : '<div class="muted">Nothing remembered yet.</div>';
+    h += '<h3>Add a remembered key</h3><div class="row2"><input id="nk_title" list="bhajanTitleList" placeholder="Bhajan title (pick from library)">' + pitchSel('id="nk_key"', '') + '</div><div class="btns"><button class="btn" data-act="addKey">Add key</button></div>';
+    var recs = S.data.bhajans.filter(function (b) { return b.recordingId && norm(b.recordingBy) === norm(s.name); });
+    h += '<h3>Recordings by ' + esc(s.name) + ' (' + recs.length + ')</h3>' + (recs.length ? recs.map(function (b) { return recBoxHtml(b.recordingId, b.title); }).join('') : '<div class="muted small">None attached yet. Approve a submission that came with a recording and tick "Attach this recording".</div>');
+  }
+  openModal(h);
+}
+function readSingerForm() {
+  return { id: S.ctx && S.ctx.id || '', name: $('sf_name').value, gender: $('sf_gender').value, defaultShruthi: $('sf_def').value, otherKeys: readOther('sf_other'), phone: $('sf_phone').value, notes: $('sf_notes').value };
+}
+
+// ---------- IMPORT ----------
+function parseBulk(text) {
+  text = String(text || '').replace(/\r\n?/g, '\n').trim();
+  if (!text) { return { items: [], sep: '' }; }
+  var blocks, sep;
+  if (/^[ \t]*-{3,}[ \t]*$/m.test(text)) { blocks = text.split(/^[ \t]*-{3,}[ \t]*$/m); sep = '---'; }
+  else { blocks = text.split(/\n[ \t]*\n/); sep = 'blank lines'; }
+  var items = blocks.map(parseBlock).filter(Boolean);
+  return { items: items, sep: sep };
+}
+function parseBlock(blk) {
+  var lines = blk.split('\n');
+  while (lines.length && !lines[0].trim()) { lines.shift(); }
+  if (!lines.length) { return null; }
+  var title = lines.shift().trim().replace(/^title\s*:\s*/i, '');
+  if (!title) { return null; }
+  var it = { title: title, deity: '', language: '', tempo: '', refGents: '', refLadies: '', meaning: '', link: '', notes: '', lyrics: '', warns: [] };
+  var lyr = [], inLyrics = false;
+  var re = /^\s*(deity|language|tempo|speed|ref(?:erence)?\s*gents?|ref(?:erence)?\s*ladies|gents?|ladies|meaning|link|notes?|lyrics)\s*:\s*(.*)$/i;
+  lines.forEach(function (ln) {
+    if (!inLyrics) {
+      var m = re.exec(ln);
+      if (m) {
+        var k = m[1].toLowerCase().replace(/\s+/g, ''), v = m[2].trim();
+        if (k === 'lyrics') { inLyrics = true; if (v) { lyr.push(v); } return; }
+        if (k === 'deity') { it.deity = v; }
+        else if (k === 'language') { it.language = v; }
+        else if (k === 'tempo' || k === 'speed') { var tv = v.toLowerCase(); it.tempo = tv.indexOf('slow') === 0 ? 'Slow' : tv.indexOf('med') === 0 ? 'Medium' : tv.indexOf('fast') === 0 ? 'Fast' : ''; }
+        else if (/gent/.test(k)) { it.refGents = normPitch(v, true); if (v && !it.refGents) { it.warns.push('Ref gents "' + v + '" is not a pitch - left blank'); } }
+        else if (/ladies/.test(k)) { it.refLadies = normPitch(v, true); if (v && !it.refLadies) { it.warns.push('Ref ladies "' + v + '" is not a pitch - left blank'); } }
+        else if (k === 'meaning') { it.meaning = v; }
+        else if (k === 'link') { it.link = v; }
+        else { it.notes = v; }
+        return;
+      }
+    }
+    lyr.push(ln.replace(/\s+$/, ''));
+  });
+  it.lyrics = lyr.join('\n').replace(/^\n+|\n+$/g, '');
+  return it;
+}
+function impPreview() {
+  var parsed = parseBulk($('impText').value);
+  if (!parsed.items.length) { toast('Nothing to import. Paste some bhajans first.', true); return; }
+  var seen = {};
+  parsed.items.forEach(function (it) {
+    var n = norm(it.title);
+    it.dup = findDup(it.title);
+    it.batchDup = !!seen[n];
+    seen[n] = 1;
+    it.action = (it.dup || it.batchDup) ? 'skip' : 'add';
+  });
+  S.imp = { items: parsed.items, sep: parsed.sep };
+  renderImport();
+}
+function renderSettings() {
+  var st = (S.data && S.data.settings) || {};
+  var cur = st.templateId ? '<div class="ok small">&#9989; Template in use: <b>' + esc(st.templateName || 'your deck') + '</b> &middot; <a href="' + esc(st.templateUrl) + '" target="_blank" rel="noopener">open</a></div>' : '<div class="muted small">No template set - slides use the plain built-in dark theme.</div>';
+  $('settingsBox').innerHTML = '<div class="card"><h3 style="margin-top:0">Slide template</h3>' + cur +
+    '<p class="small muted">Paste the link of your weekly deck. Every time you save a list, the app copies that deck, keeps all your fixed slides (prayers, announcements, closing) where they are, and replaces the bhajan slides with this week\'s bhajans, using the look of your first bhajan slide. If your file is an uploaded PowerPoint, open it in Google Slides and choose <b>File &gt; Save as Google Slides</b>, then paste the NEW link.</p>' +
+    inp('Google Slides link (or file ID)', 'st_url', st.templateUrl || '', 'placeholder="https://docs.google.com/presentation/d/.../edit"') +
+    '<div class="row2">' + inp('First bhajan slide number (the model slide)', 'st_first', st.bhajanFirst || 19, 'inputmode="numeric"') + inp('Last bhajan slide number', 'st_last', st.bhajanLast || 34, 'inputmode="numeric"') + '</div>' +
+    '<p class="small muted">Slides from the first number to the last number are treated as the old bhajans and replaced. The first one is copied for every bhajan, so edit it to change the look. Long lyrics continue on another copy of it. The slides after the last number (closing prayers, announcements) stay as they are.</p>' +
+    '<label class="chk"><input type="checkbox" id="st_footer"' + (st.footer === true ? ' checked' : '') + '> Add a small line at the bottom of each bhajan slide: title, lead singer and pitch</label>' +
+    '<div class="btns"><button class="btn primary" data-act="saveSettings">Save settings</button></div><div id="stResult"></div></div>';
+}
+
+function renderImport() {
+  if (!S.imp) { $('impPreview').innerHTML = ''; return; }
+  var items = S.imp.items;
+  var dupCount = items.filter(function (i) { return i.dup || i.batchDup; }).length;
+  var go = items.filter(function (i) { return i.action !== 'skip'; }).length;
+  $('impPreview').innerHTML = '<div class="card"><b>Preview:</b> found ' + items.length + ' bhajan' + (items.length === 1 ? '' : 's') + ' (separated by ' + esc(S.imp.sep) + ')' +
+    (dupCount ? '. <span class="badge a">' + dupCount + ' duplicate title' + (dupCount === 1 ? '' : 's') + '</span> - check what to do with them' : '') + '. Nothing is saved until you press Import.</div>' +
+    items.map(function (it, i) {
+      var st = it.dup ? '<span class="badge a">Already in library: ' + esc(it.dup.title) + '</span>' : (it.batchDup ? '<span class="badge a">Repeated in this paste</span>' : '<span class="badge g">New</span>');
+      var nl = it.lyrics ? it.lyrics.split('\n').filter(function (x) { return x.trim(); }).length : 0;
+      return '<div class="card"><div class="bar"><b>' + (i + 1) + '. ' + esc(it.title) + '</b>' + st + '</div>' +
+        '<div class="muted small">' + esc([it.deity, it.language, it.tempo].filter(Boolean).join(' · ')) + (it.refGents || it.refLadies ? ' · Ref G ' + esc(it.refGents || '-') + ' / L ' + esc(it.refLadies || '-') : '') + ' · ' + (nl ? nl + ' lyric lines' : 'no lyrics') + (it.meaning ? ' · has meaning' : '') + '</div>' +
+        (it.warns && it.warns.length ? '<div class="warn small">' + esc(it.warns.join('; ')) + '</div>' : '') +
+        (it.lyrics ? '<details><summary>Show lyrics</summary><pre class="lyr">' + esc(it.lyrics) + '</pre></details>' : '') +
+        '<label>What to do<select data-f="impAction" data-i="' + i + '"><option value="add"' + (it.action === 'add' ? ' selected' : '') + '>Add as new bhajan</option>' +
+        (it.dup ? '<option value="update"' + (it.action === 'update' ? ' selected' : '') + '>Update the existing one (replace lyrics, fill blank fields)</option>' : '') +
+        '<option value="skip"' + (it.action === 'skip' ? ' selected' : '') + '>Skip</option></select></label></div>';
+    }).join('') +
+    '<div class="btns"><button class="btn primary" data-act="impGo"' + (go ? '' : ' disabled') + '>Import ' + go + ' bhajan' + (go === 1 ? '' : 's') + '</button></div>';
+}
+
+// ---------- actions ----------
+var A = {
+  tab: function (d) { showTab(d.t); },
+  logout: function () { signOut(''); },
+  closeModal: closeModal,
+
+  review: function (d) {
+    var x = subById(d.id); if (!x) { return; }
+    var note = '<div class="ok small">From <b>' + esc(x.name) + '</b>. This title is not in the library yet. Fill in the details below (deity, lyrics, reference pitch...), choose the singer\'s pitch, then approve.</div>';
+    openBhajan({ title: x.title, deity: x.deity, language: x.language, refGents: x.refGents, refLadies: x.refLadies, tempo: x.tempo, lyrics: x.lyrics || x.firstLine || '', meaning: x.meaning, link: x.link, notes: x.notes },
+      { mode: 'approve', subId: x.id, note: note, subName: x.name, rec: x.recordingId ? { id: x.recordingId, by: x.name } : null });
+  },
+  approveLinked: function (d) {
+    var x = subById(d.id); if (!x) { return; }
+    var pa = $('pa_' + d.id), pr = $('pr_' + d.id);
+    var payload = { id: d.id, pitch: $('x_' + d.id + '_pitch').value, voice: $('x_' + d.id + '_voice').value,
+      attachRecording: pa ? pa.checked : (pr ? pr.checked : false), replaceRecording: pr ? pr.checked : false, recordingBy: x.name };
+    api('approveSubmission', payload, 'Approving...').then(function (res) { apply(res); toast('Approved. ' + x.name + (payload.pitch ? "'s pitch (" + payload.pitch + ') is remembered.' : ' added to Singers.')); }).catch(fail);
+  },
+  doApprove: function () {
+    var b = readBhajanForm();
+    if (!b.title.trim()) { toast('Title is required.', true); return; }
+    S.pendingApprove = { id: S.ctx.subId, bhajan: b, attachRecording: $('bf_attach') ? $('bf_attach').checked : false, recordingBy: $('bf_recBy') ? $('bf_recBy').value : '',
+      pitch: $('bf_pitch') ? $('bf_pitch').value : '', voice: $('bf_voice') ? $('bf_voice').value : '' };
+    api('approveSubmission', S.pendingApprove, 'Approving...').then(function (res) {
+      apply(res);
+      if (res.duplicate) {
+        openModal('<h2>Already in the library</h2><p>"' + esc(res.duplicate.title) + '" is already in the library.</p><div class="btns"><button class="btn primary" data-act="dupMerge">Merge into the existing one (fills blank fields only)</button><button class="btn" data-act="dupNew">Add as a separate bhajan</button><button class="btn ghost" data-act="closeModal">Cancel</button></div>');
+        return;
+      }
+      closeModal(); toast('Approved and added to the library.');
+    }).catch(fail);
+  },
+  dupMerge: function () { finishApprove('merge'); },
+  dupNew: function () { finishApprove('new'); },
+  reject: function (d) { api('rejectSubmission', { id: d.id }).then(apply).then(function () { toast('Rejected.'); }).catch(fail); },
+  restore: function (d) { api('restoreSubmission', { id: d.id }).then(apply).then(function () { toast('Moved back to the inbox.'); }).catch(fail); },
+  delSub: function (d) { if (confirm('Delete this submission for good?')) { api('deleteSubmission', { id: d.id }).then(apply).catch(fail); } },
+
+  addBhajan: function () { openBhajan({}, { mode: 'new' }); },
+  editBhajan: function (d) { var b = S.bh[d.id]; if (b) { openBhajan(b, { mode: 'edit', id: b.id }); } },
+  doSaveBhajan: function (force) {
+    var b = readBhajanExtras(readBhajanForm());
+    if (!b.title.trim()) { toast('Title is required.', true); return; }
+    if (S.ctx && S.ctx.id) { b.id = S.ctx.id; }
+    var prev = $('bf_prev'); if (prev) { b.previousLastSung = prev.value; }
+    api('saveBhajan', { bhajan: b, force: force === true }, 'Saving...').then(function (res) {
+      apply(res);
+      if (res.duplicate) {
+        if (confirm('"' + res.duplicate.title + '" is already in the library. Add this as another bhajan anyway?')) { A.doSaveBhajan(true); }
+        return;
+      }
+      closeModal(); toast('Saved.');
+    }).catch(fail);
+  },
+  doDeleteBhajan: function () {
+    if (!S.ctx || !S.ctx.id) { return; }
+    if (confirm('Delete this bhajan from the library? Past lists keep its title. This cannot be undone.')) {
+      api('deleteBhajan', { id: S.ctx.id }, 'Deleting...').then(function (res) { apply(res); closeModal(); toast('Deleted.'); }).catch(fail);
+    }
+  },
+  moreLib: function () { S.libLimit += 60; renderLibrary(); },
+
+  addToDraft: function (d) { addToDraft(d.id); },
+  newDraft: function () {
+    if (S.draft.items.length && !confirm('Clear the current list and start a new one? (Saved lists are not affected.)')) { return; }
+    S.draft = newDraft(); saveDraftLocal(); $('saveResult').innerHTML = ''; renderBuilder();
+  },
+  up: function (d) { var i = +d.i, a = S.draft.items; if (i > 0) { var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
+  down: function (d) { var i = +d.i, a = S.draft.items; if (i < a.length - 1) { var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
+  remove: function (d) { S.draft.items.splice(+d.i, 1); saveDraftLocal(); renderBuilder(); },
+  useKey: function (d) { var it = S.draft.items[+d.i]; if (it) { it.shruthi = d.v; it.srcLabel = ''; saveDraftLocal(); renderBuilder(); } },
+  pickMode: function (d) {
+    S.pickMode = d.m;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act=pickMode]'), function (b) { b.classList.toggle('on', b.dataset.m === d.m); });
+    $('pickSearch').hidden = d.m !== 'search'; $('pickSuggest').hidden = d.m !== 'suggest';
+  },
+  suggest: suggest,
+  saveList: saveList,
+  copyDraft: function () { copyText(listText(S.draft)); },
+  printDraft: function () { openPrint(S.draft, false); },
+
+  togglePub: function (d) {
+    var on = d.v === '1';
+    if (on && !confirm('Show this list (bhajan order and lyrics, no singer names or keys) to everyone who has the member link?')) { return; }
+    api('setListPublished', { id: d.id, published: on }).then(apply).then(function () { toast(on ? 'Now visible on the public "This week" page.' : 'Hidden again.'); renderBuilder(); }).catch(fail);
+  },
+  editList: function (d) { var l = listById(d.id); if (l) { draftFromList(l); $('saveResult').innerHTML = ''; renderBuilder(); showTab('build'); toast('Loaded into the builder.'); } },
+  copyList: function (d) { var l = listById(d.id); if (l) { copyText(listText(l)); } },
+  printList: function (d) { var l = listById(d.id); if (l) { openPrint(l, false); } },
+  delList: function (d) {
+    if (!confirm('Delete this list? Last-sung dates will be recalculated. (The Google Slides file stays in your Drive.)')) { return; }
+    api('deleteList', { id: d.id }, 'Deleting...').then(function (res) { apply(res); if (S.draft.id === d.id) { S.draft = newDraft(); saveDraftLocal(); renderBuilder(); } toast('Deleted.'); }).catch(fail);
+  },
+  regen: function (d) {
+    api('generateSlides', { listId: d.id }, 'Making the slides... this can take up to 30 seconds.').then(function (res) {
+      apply(res);
+      if (S.draft.id === d.id && res.slides) { $('saveResult').innerHTML = '<div class="ok">&#9989; Slides updated.<div class="btns">' + slidesLinksHtml(d.id, res.slides.url, res.slides.id) + '</div></div>'; }
+      toast('Slides are ready.');
+    }).catch(fail);
+  },
+  saveSettings: function () {
+    api('saveSettings', { templateUrl: $('st_url').value, bhajanFirst: $('st_first').value, bhajanLast: $('st_last').value, footer: $('st_footer').checked }, 'Checking your template...').then(function (res) {
+      apply(res);
+      var w = (res.warnings || []).map(function (x) { return '<div class="warn small">' + esc(x) + '</div>'; }).join('');
+      $('stResult').innerHTML = (w || '<div class="ok small">&#9989; Saved.' + (res.slideCount ? ' Found ' + res.slideCount + ' slides in the deck.' : '') + '</div>');
+      toast('Settings saved.');
+    }).catch(fail);
+  },
+  doPrint: function () { window.print(); },
+  togglePrintLyrics: function () { openPrint(S.printList, !S.printLyrics); },
+
+  playRec: function (d, el) {
+    var box = el.closest('.recbox').querySelector('.recplay');
+    api('getRecording', { fileId: d.id }, 'Loading recording...').then(function (res) {
+      var bin = atob(res.b64), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+      var url = URL.createObjectURL(new Blob([arr], { type: res.mime }));
+      box.innerHTML = '<audio controls autoplay src="' + url + '" style="width:100%"></audio> <a class="btn small" href="' + recUrl(d.id) + '" target="_blank" rel="noopener">Open in Drive</a>';
+    }).catch(fail);
+  },
+  addSinger: function () { openSinger(''); },
+  editSinger: function (d) { openSinger(d.id); },
+  doSaveSinger: function () {
+    var g = readSingerForm();
+    if (!g.name.trim()) { toast('Name is required.', true); return; }
+    api('saveSinger', { singer: g }, 'Saving...').then(function (res) { apply(res); closeModal(); toast('Saved.'); }).catch(fail);
+  },
+  doDeleteSinger: function () {
+    if (!S.ctx || !S.ctx.id) { return; }
+    if (confirm('Delete this singer and all their remembered keys?')) { api('deleteSinger', { id: S.ctx.id }, 'Deleting...').then(function (res) { apply(res); closeModal(); toast('Deleted.'); }).catch(fail); }
+  },
+  saveKey: function (d) {
+    var sid = S.ctx.id;
+    api('saveSingerKey', { singerId: sid, bhajanId: d.b, shruthi: $('k_' + d.b).value }).then(function (res) { apply(res); openSinger(sid); toast('Key saved.'); }).catch(fail);
+  },
+  delKey: function (d) {
+    var sid = S.ctx.id;
+    api('deleteSingerKey', { singerId: sid, bhajanId: d.b }).then(function (res) { apply(res); openSinger(sid); }).catch(fail);
+  },
+  addKey: function () {
+    var sid = S.ctx.id, n = norm($('nk_title').value), key = $('nk_key').value, b = null;
+    S.data.bhajans.forEach(function (x) { if (!b && norm(x.title) === n) { b = x; } });
+    if (!b) { toast('Pick a bhajan title that exists in the library.', true); return; }
+    api('saveSingerKey', { singerId: sid, bhajanId: b.id, shruthi: key }).then(function (res) { apply(res); openSinger(sid); toast('Key saved.'); }).catch(fail);
+  },
+
+  impPreview: impPreview,
+  impClear: function () { $('impText').value = ''; S.imp = null; renderImport(); },
+  impGo: function () {
+    var items = S.imp.items.filter(function (i) { return i.action !== 'skip'; }).map(function (i) {
+      return { title: i.title, deity: i.deity, language: i.language, tempo: i.tempo, refGents: i.refGents, refLadies: i.refLadies, lyrics: i.lyrics, meaning: i.meaning, link: i.link, notes: i.notes, action: i.action, existingId: i.dup ? i.dup.id : '' };
+    });
+    api('bulkImport', { items: items }, 'Importing ' + items.length + ' bhajans...').then(function (res) {
+      S.imp = null; $('impText').value = ''; apply(res); renderImport();
+      toast('Imported: ' + res.added + ' added, ' + res.updated + ' updated, ' + res.skipped + ' skipped.');
+    }).catch(fail);
+  }
+};
+
+function finishApprove(mode) {
+  var p = S.pendingApprove; if (!p) { return; }
+  api('approveSubmission', { id: p.id, bhajan: p.bhajan, mode: mode, attachRecording: p.attachRecording, recordingBy: p.recordingBy, pitch: p.pitch, voice: p.voice }, 'Approving...').then(function (res) { apply(res); closeModal(); toast('Approved.'); }).catch(fail);
+}
+function onSingerChange(i) {
+  var it = S.draft.items[i]; if (!it) { return; }
+  var s = findSinger(it.singer);
+  it.singerId = s ? s.id : '';
+  if (s) {
+    it.singer = s.name;
+    var pk = pickKey(s, S.bh[it.bhajanId]);
+    it.shruthi = pk.value; it.srcLabel = pk.label;
+  } else { it.srcLabel = ''; }
+  saveDraftLocal(); renderBuilder();
+}
+
+// ---------- events ----------
+document.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!t) { return; }
+  var fn = A[t.dataset.act];
+  if (fn) { e.preventDefault(); fn(t.dataset, t); }
+});
+document.addEventListener('input', function (e) {
+  var t = e.target, f = t.dataset && t.dataset.f;
+  if (!f || !S.draft || f === 'impAction') { return; }
+  var it = S.draft.items[+t.dataset.i]; if (!it) { return; }
+  if (f === 'shruthi') { it.shruthi = t.value; it.srcLabel = ''; }
+  else if (f === 'notes') { it.notes = t.value; }
+  else if (f === 'singer') { it.singer = t.value; it.singerId = ''; }
+  saveDraftLocal();
+});
+document.addEventListener('change', function (e) {
+  var t = e.target, f = t.dataset && t.dataset.f;
+  if (f === 'singer') { onSingerChange(+t.dataset.i); }
+  else if (f === 'impAction' && S.imp) { S.imp.items[+t.dataset.i].action = t.value; renderImport(); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) { closeModal(); } });
+
+$('loginForm').addEventListener('submit', function (e) {
+  e.preventDefault(); $('loginErr').textContent = '';
+  var p = $('pass').value;
+  if (!p) { $('loginErr').textContent = 'Please enter the passcode.'; return; }
+  signIn(p);
+});
+['lq', 'lsort', 'ldeity', 'llang', 'lshr', 'lnolyr'].forEach(function (id) { $(id).addEventListener('input', function () { S.libLimit = 60; renderLibrary(); }); });
+$('showRej').addEventListener('change', renderInbox);
+$('sq').addEventListener('input', renderSingers);
+$('pq').addEventListener('input', renderPicker);
+$('dDate').addEventListener('input', function () { S.draft.date = $('dDate').value; saveDraftLocal(); });
+$('dName').addEventListener('input', function () { S.draft.name = $('dName').value; saveDraftLocal(); });
+$('dNotes').addEventListener('input', function () { S.draft.notes = $('dNotes').value; saveDraftLocal(); });
+
+try { var saved = sessionStorage.getItem('bhajanPass'); if (saved) { signIn(saved); } } catch (e) { /* ignore */ }
+})();
+</script>
+</body>
+</html>
