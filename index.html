@@ -358,7 +358,7 @@
       var rows = j && j.items; if (!Array.isArray(rows) || !rows.length) { throw new Error('empty'); }
       var items = rows.map(function (x) { return Array.isArray(x) ? { id: x[0], t: x[1], f: x[2], d: x[3], l: x[4] } : x; });
       var gen = String(j.gen || '');
-      if (!libFresh && (!libItems || gen > libGen)) { libGen = gen; cachePut(items, gen); useItems(items); if (c) { libChanged(); } }
+      if (!libFresh && (!libItems || gen > libGen)) { libGen = gen; cachePut(items, gen, c ? undefined : Date.now()); useItems(items); if (c) { libChanged(); } }   // a first visit trusts the static list (the live safety-net check starts counting now)
       maybeLive();
     }, function () { if (lib) { maybeLive(); } else { refreshLib(); } });
   }
