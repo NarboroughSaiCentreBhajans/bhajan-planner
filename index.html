@@ -160,6 +160,12 @@
   .mbchk { display:flex; align-items:center; gap:8px; font-weight:500; margin-top:12px; }
   .mbchk input { width:auto; }
   #mbPin, #mbPin2 { letter-spacing:6px; text-align:center; font-size:22px; max-width:170px; }
+  .mbchoice { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 4px; }
+  .mbchoice button { margin:0; padding:14px 8px; font-size:18px; }
+  .mbchoice button.alt { background:#fff; color:var(--saffron-dark); border:2px solid var(--saffron-dark); }
+  .mbchoice small { display:block; font-weight:500; font-size:12px; opacity:.85; margin-top:2px; }
+  .mbmode { font-size:16px; font-weight:700; color:var(--saffron-dark); margin:12px 0 0; }
+  .mbback { background:none; border:0; color:var(--saffron-dark); text-decoration:underline; font-size:14px; padding:6px 0; margin-top:8px; cursor:pointer; width:auto; }
   .mbnote { background:#fff8ee; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:12px; font-size:14px; }
   .mbh { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--saffron-dark); margin:18px 0 2px; padding-top:12px; border-top:1px solid var(--line); }
   .mbh:first-of-type { border-top:0; padding-top:0; margin-top:6px; }
@@ -257,9 +263,14 @@
   <div id="viewMine" style="display:none">
     <div class="card" id="mbLogin">
       <h2 class="rtitle" style="margin-top:0">My bhajans</h2>
-      <div class="mbnote" id="mbWhy" style="display:none;margin-top:0;margin-bottom:10px">&#9733; Sign in to save bhajans to your practice list. Your star is saved as soon as you are in.</div>
-      <div class="rmeta">Anyone can create an account with their full name (first name and surname) and a 4-digit PIN, even if you have not sung yet. Once your name appears on a Thursday list, the bhajans you have sung, with the date and key, show up here automatically. Star &#9734; bhajans you want to practise. It is private to you.</div>
-      <form id="mbForm" autocomplete="off" novalidate>
+      <div class="mbnote" id="mbWhy" style="display:none;margin-top:0;margin-bottom:10px">&#9733; To save this bhajan to your practice list, sign up (new account) or sign in (existing account). Your star is saved as soon as you are in.</div>
+      <div class="rmeta" id="mbOptional">An account is optional. You only need one to see your own bhajans, keys and practice list. Nobody needs an account to submit bhajans or to view the lists and lyrics.</div>
+      <div class="mbchoice" id="mbChoice">
+        <button type="button" id="mbPickUp">Sign up<small>New account</small></button>
+        <button type="button" class="alt" id="mbPickIn">Sign in<small>I already have an account</small></button>
+      </div>
+      <form id="mbForm" autocomplete="off" novalidate style="display:none">
+        <div class="mbmode" id="mbMode"></div>
         <label for="mbFirst">First name</label>
         <input id="mbFirst" type="text" autocomplete="given-name" maxlength="50">
         <label for="mbLast">Surname</label>
@@ -267,14 +278,16 @@
         <label for="mbPin" id="mbPinLbl">4-digit PIN</label>
         <input id="mbPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&#8226;&#8226;&#8226;&#8226;">
         <div id="mbSetup" style="display:none">
-          <div class="mbnote">There is no account for this name yet. To create one, choose a 4-digit PIN you will remember, type it above, and type it again here. Please check the spelling of your first name and surname: your sung bhajans are found by your full name as the coordinator writes it.</div>
+          <div class="mbnote">Choose a 4-digit PIN you will remember, type it above, and type it again here. Please check the spelling of your first name and surname: your sung bhajans are found by your full name as the coordinator writes it.</div>
           <label for="mbPin2">Type the PIN again</label>
           <input id="mbPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&#8226;&#8226;&#8226;&#8226;">
         </div>
         <label class="mbchk"><input type="checkbox" id="mbRemember"> Remember me on this phone</label>
         <div class="err" id="mbErr" role="alert"></div>
-        <button type="submit" id="mbGo">Show my bhajans</button>
+        <button type="submit" id="mbGo">Sign in</button>
+        <div class="err" id="mbSwitch" style="display:none;background:none;border:0;padding:0"></div>
       </form>
+      <button type="button" class="mbback" id="mbBack" style="display:none">&larr; Back to Sign up / Sign in</button>
       <p class="privacy">&#x1F512; Only you can see your list. The coordinator can reset your PIN if you forget it.</p>
     </div>
     <div class="card" id="mbView" style="display:none">
@@ -1039,11 +1052,39 @@
     if (r.token) { try { localStorage.setItem(MB_KEY, JSON.stringify({ first: first, last: last, token: r.token })); } catch (e) { /* private mode */ } }
     starRefresh();
   }
+  // Sign up (new account) / Sign in (existing account): the person picks one first, then sees that form.
+  var mbMode = '';
+  function mbSetMode(mode) {
+    mbMode = mode;
+    $('mbChoice').style.display = mode ? 'none' : 'grid';
+    $('mbForm').style.display = mode ? 'block' : 'none';
+    $('mbBack').style.display = mode ? 'inline-block' : 'none';
+    var up = mode === 'up';
+    $('mbMode').textContent = up ? 'Sign up: create your account' : (mode === 'in' ? 'Sign in to your account' : '');
+    $('mbSetup').style.display = up ? 'block' : 'none';
+    $('mbPinLbl').textContent = up ? 'Choose a 4-digit PIN' : '4-digit PIN';
+    $('mbGo').textContent = up ? 'Sign up' : 'Sign in';
+    mbSwitch('');
+    if (!mode) { $('mbPin').value = ''; $('mbPin2').value = ''; }
+    mbShowErr('');
+  }
+  function mbSwitch(to, text) {   // offer the other button, e.g. Sign in for a name that already has an account
+    var box = $('mbSwitch'); box.textContent = '';
+    if (!to) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    if (text) { var d = el('div', 'mbnote', text); box.appendChild(d); }
+    var b = el('button', '', to === 'in' ? 'Sign in instead' : 'Sign up instead'); b.type = 'button'; b.style.marginTop = '8px';
+    b.addEventListener('click', function () { mbSetMode(to); $('mbPin').value = ''; $('mbPin2').value = ''; $('mbPin').focus(); });
+    box.appendChild(b);
+  }
+  $('mbPickUp').addEventListener('click', function () { mbSetMode('up'); ($('mbFirst').value ? ($('mbLast').value ? $('mbPin') : $('mbLast')) : $('mbFirst')).focus(); });
+  $('mbPickIn').addEventListener('click', function () { mbSetMode('in'); ($('mbFirst').value ? ($('mbLast').value ? $('mbPin') : $('mbLast')) : $('mbFirst')).focus(); });
+  $('mbBack').addEventListener('click', function () { mbSetMode(''); });
   function mbForget() {   // back to signed-out on this page (the server-side token, if any, simply expires)
     try { localStorage.removeItem(MB_KEY); } catch (e) { /* ignore */ }
     mbWho = null; mbRows = null; mbName = ''; mbStars = {}; mbStarList = []; mbPinMem = '';
     $('mbList').textContent = ''; $('mbPractice').textContent = ''; $('mbView').style.display = 'none'; $('mbLogin').style.display = 'block';
-    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr('');
+    $('mbPin').value = ''; $('mbPin2').value = ''; mbSetMode('');
     starRefresh();
   }
   // Opening Lyrics & history with a remembered phone: ask once for just the stars (no rows), so the stars show filled in.
@@ -1059,10 +1100,10 @@
     $('mbWhy').style.display = (mbPending && !mbWho) ? 'block' : 'none';
     if (mbWho) { mbShowView(); return; }
     var sv = mbSaved();
-    if (sv && sv.token && sv.first && sv.last) { mbBusy = true; mbShowErr(''); $('mbGo').textContent = 'Signing in...';
+    if (sv && sv.token && sv.first && sv.last) { mbBusy = true; mbShowErr(''); $('mbGo').textContent = 'Signing in...'; $('mbChoice').style.display = 'none';
       call('member', ['token', { first: sv.first, last: sv.last, token: sv.token }]).then(function (r) { mbEnter(r, sv.first, sv.last, ''); })
         .catch(function (e) { if (/sign in again|Please sign/i.test(e.message || '')) { try { localStorage.removeItem(MB_KEY); } catch (e2) { /* ignore */ } } mbFillNames(sv); })
-        .then(function () { mbBusy = false; $('mbGo').textContent = 'Show my bhajans'; });
+        .then(function () { mbBusy = false; if (!mbWho) { mbSetMode(mbMode); } });
       return;
     }
     mbFillNames(sv);
@@ -1074,7 +1115,7 @@
   }
   function mbEnter(r, first, last, pin) {
     mbSetUser(r, first, last, pin);
-    $('mbPin').value = ''; $('mbPin2').value = ''; $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; mbShowErr(''); $('mbWhy').style.display = 'none';
+    $('mbPin').value = ''; $('mbPin2').value = ''; mbSetMode(''); $('mbWhy').style.display = 'none';
     if (mbPending) {   // they tapped a star while signed out: save it now and take them back to the bhajans
       var pe = mbPending; mbPending = null;
       starApply(pe.id, true);
@@ -1158,20 +1199,30 @@
   ['mbPin', 'mbPin2'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); }); });
   $('mbForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    if (mbBusy) { return; }
-    var first = $('mbFirst').value.trim(), last = $('mbLast').value.trim(), pin = $('mbPin').value, setup = $('mbSetup').style.display !== 'none', rem = $('mbRemember').checked;
+    if (mbBusy || !mbMode) { return; }
+    var up = mbMode === 'up';
+    var first = $('mbFirst').value.trim(), last = $('mbLast').value.trim(), pin = $('mbPin').value, rem = $('mbRemember').checked;
+    mbSwitch('');
     if (!first || !last) { mbShowErr('Please type your first name and your surname.'); return; }
-    if (!/^\d{4}$/.test(pin)) { mbShowErr(setup ? 'Please choose a PIN of exactly 4 digits.' : 'Please type your 4-digit PIN.'); return; }
-    var p = { first: first, last: last, pin: pin, remember: rem }, action = 'login';
-    if (setup) { action = 'setpin'; p.pin2 = $('mbPin2').value; if (p.pin2 !== pin) { mbShowErr('The two PINs are not the same. Please try again.'); return; } }
+    if (!/^\d{4}$/.test(pin)) { mbShowErr(up ? 'Please choose a PIN of exactly 4 digits.' : 'Please type your 4-digit PIN.'); return; }
+    var p = { first: first, last: last, pin: pin, remember: rem }, action = up ? 'setpin' : 'login';
+    if (up) { p.pin2 = $('mbPin2').value; if (p.pin2 !== pin) { mbShowErr('The two PINs are not the same. Please try again.'); return; } }
     mbBusy = true; mbShowErr(''); $('mbGo').textContent = 'One moment...'; $('mbGo').disabled = true;
     call('member', [action, p]).then(function (r) {
-      if (r.needSetup) { $('mbSetup').style.display = 'block'; $('mbPinLbl').textContent = 'Choose a 4-digit PIN'; $('mbGo').textContent = 'Save my PIN and show my bhajans'; $('mbPin2').focus(); mbBusy = false; $('mbGo').disabled = false; return; }
+      if (r.needSetup) {   // Sign in, but there is no account for this name yet
+        mbBusy = false; $('mbGo').disabled = false; $('mbGo').textContent = 'Sign in';
+        mbShowErr('There is no account for this name yet.');
+        mbSwitch('up', 'New here? Sign up with your first name, surname and a PIN of your choice.');
+        return;
+      }
       mbEnter(r, first, last, pin);
-    }).catch(function (e) { mbShowErr(e.message === 'connection problem' || e.message === 'Failed' ? 'Sorry, that did not work. Please check your connection and try again.' : e.message); })
-      .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = $('mbSetup').style.display === 'none' ? 'Show my bhajans' : 'Save my PIN and show my bhajans'; } else { $('mbGo').textContent = 'Show my bhajans'; } });
+    }).catch(function (e) {
+      var msg = e.message === 'connection problem' || e.message === 'Failed' ? 'Sorry, that did not work. Please check your connection and try again.' : e.message;
+      if (up && /already been set/i.test(e.message || '')) { mbShowErr('This name already has an account. Please sign in instead.'); mbSwitch('in', ''); return; }
+      mbShowErr(msg);
+    })
+      .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = mbMode === 'up' ? 'Sign up' : 'Sign in'; } });
   });
-  ['mbFirst', 'mbLast'].forEach(function (id) { $(id).addEventListener('input', function () { if ($('mbSetup').style.display !== 'none') { $('mbSetup').style.display = 'none'; $('mbPinLbl').textContent = '4-digit PIN'; $('mbGo').textContent = 'Show my bhajans'; } }); });
 
   // ----- Past recordings: one recording per Thursday, uploaded by the coordinator (never members' own submissions). Server action: publicRecordings (date, title, url, embed). -----
   var baseSetView = setView;   // the page's own tab switcher; asking it for an unknown view simply hides the other views and lights the matching tab button
