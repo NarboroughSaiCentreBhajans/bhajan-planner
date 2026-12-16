@@ -367,9 +367,10 @@ function otherKeysHtml(id, val) {
 }
 function readOther(id) { return Array.prototype.map.call($(id).querySelectorAll('input:checked'), function (i) { return i.value; }).join(', '); }
 // Pitch box for approving a submission: entered by the admin, ideally after listening to the recording.
-function pitchBlock(idp, name, bhajanId) {
+function pitchBlock(idp, name, bhajanId, memberKey) {
   var s = findSinger(name), k = s && bhajanId ? S.sk[s.id + '|' + bhajanId] : null;
-  var pre = k && k.shruthi ? k.shruthi : (s ? s.defaultShruthi : '');
+  var mk = normPitch(memberKey || '', false);
+  var pre = mk || (k && k.shruthi ? k.shruthi : (s ? s.defaultShruthi : ''));   // the member's own key comes first; the admin can still change it
   return '<div class="recbox" style="background:#eef6ee"><b>Singer\'s pitch</b> <span class="muted small">Listen to the recording, then choose the key ' + esc(name) + ' sang in. It is remembered for this singer and bhajan, and pre-filled when you pick them in a list.</span>' +
     '<div class="row2">' + pitchSelLabel('Pitch', idp + '_pitch', pre) + voiceSelLabel(idp + '_voice', s ? s.gender : '') + '</div>' +
     '<div class="small muted">' + (s ? 'Known singer' + (s.defaultShruthi ? ' - usual key ' + esc(s.defaultShruthi) : '') + (k && k.shruthi ? ' - last key for this bhajan ' + esc(k.shruthi) : '') : 'New singer - will be created when you approve.') + '</div></div>';
@@ -550,7 +551,7 @@ function renderInbox() {
     }
     var legacy = [x.deity, x.language, x.tempo].filter(Boolean).join(' · ');
     if (legacy) { body += '<div class="small">' + esc(legacy) + '</div>'; }
-    if (x.shruthi && pending && !lb) { body += '<div class="small">Key given (older submission): <b>' + esc(x.shruthi) + '</b>' + (x.voice ? ' (' + esc(x.voice) + ')' : '') + '</div>'; }
+    if (x.shruthi && pending) { body += '<div class="small">Member\'s key: <b>' + esc(normPitch(x.shruthi, false) || x.shruthi) + '</b>' + (x.voice ? ' (' + esc(x.voice) + ')' : '') + '</div>'; }
     if (dup) { body += '<div class="warn small">&#9888;&#65039; A bhajan called "' + esc(dup.title) + '" is already in the library.</div>'; }
     if (x.recordingId) { body += recBoxHtml(x.recordingId, 'Recording from ' + x.name); }
     if (x.lyrics) { body += '<details><summary>Lyrics</summary><pre class="lyr">' + esc(x.lyrics) + '</pre></details>'; }
@@ -566,7 +567,7 @@ function renderInbox() {
         att = lb.recordingId ? '<label class="chk"><input type="checkbox" id="pr_' + esc(x.id) + '"> Replace this bhajan\'s current recording with this one</label>'
           : '<label class="chk"><input type="checkbox" id="pa_' + esc(x.id) + '" checked> Attach this recording to the bhajan</label>';
       }
-      body += pitchBlock('x_' + x.id, x.name, lb.id) + att;
+      body += pitchBlock('x_' + x.id, x.name, lb.id, x.shruthi) + att;
       btns = '<button class="btn primary" data-act="approveLinked" data-id="' + esc(x.id) + '">Approve</button><button class="btn danger" data-act="reject" data-id="' + esc(x.id) + '">Reject</button>';
     } else {
       btns = '<button class="btn primary" data-act="review" data-id="' + esc(x.id) + '">Review &amp; approve</button><button class="btn danger" data-act="reject" data-id="' + esc(x.id) + '">Reject</button>';
@@ -649,7 +650,7 @@ function openBhajan(b, ctx) {
   } else if (b.id && b.recordingId) {
     recHtml = recBoxHtml(b.recordingId, 'Attached recording') + inp('Sung by', 'bf_recBy', b.recordingBy || '', 'list="singerList2"') + '<label class="chk"><input type="checkbox" id="bf_clearRec"> Remove this recording from the bhajan (the file stays in your Drive)</label>';
   }
-  if (ctx.mode === 'approve') { recHtml += pitchBlock('bf', ctx.subName || '', ''); }
+  if (ctx.mode === 'approve') { recHtml += pitchBlock('bf', ctx.subName || '', '', (subById(ctx.subId) || {}).shruthi); }
   openModal('<h2>' + (ctx.mode === 'approve' ? 'Review submission' : (b.id ? 'Edit bhajan' : 'Add bhajan')) + '</h2>' + (ctx.note || '') + info + recHtml +
     bhajanFormHtml(b) +
     '<div class="btns">' + (ctx.mode === 'approve' ? '<button class="btn primary" data-act="doApprove">Approve &amp; add to library</button>' : '<button class="btn primary" data-act="doSaveBhajan">Save</button>') +
@@ -705,8 +706,19 @@ function addToDraft(id) {
   S.draft.items.push({ bhajanId: id, title: b.title, singerId: '', singer: '', shruthi: '', notes: '', srcLabel: '' });
   saveDraftLocal(); renderBuilder(); toast('Added: ' + b.title);
 }
+// The key a member chose on the Submit form for this bhajan (pending submissions only), or ''.
+function memberKeyFor(singerName, bhajanId) {
+  if (!singerName || !bhajanId || !S.data) { return ''; }
+  var sn = norm(singerName), out = '';
+  (S.data.submissions || []).forEach(function (x) {
+    if (out || x.status !== 'Pending' || !x.shruthi || norm(x.name) !== sn) { return; }
+    if (x.linkedBhajanId === bhajanId) { out = normPitch(x.shruthi, false); }
+  });
+  return out;
+}
 function hintsHtml(it, i) {
   var b = S.bh[it.bhajanId], s = findSinger(it.singer), chips = [];
+  var mk = memberKeyFor(it.singer, it.bhajanId); if (mk) { chips.unshift(["Member's key: " + mk, mk]); }
   var k = s && b ? S.sk[s.id + '|' + b.id] : null;
   if (k && k.shruthi) { chips.push(['Last sang: ' + k.shruthi + (k.lastSung ? ' (' + shortD(k.lastSung) + ')' : ''), k.shruthi]); }
   if (b && b.refGents) { chips.push(['Ref gents: ' + b.refGents, b.refGents]); }
@@ -1324,8 +1336,10 @@ function onSingerChange(i) {
   it.singerId = s ? s.id : '';
   if (s) {
     it.singer = s.name;
-    var pk = pickKey(s, S.bh[it.bhajanId]);
-    it.shruthi = pk.value; it.srcLabel = pk.label;
+    var mk = memberKeyFor(s.name, it.bhajanId);
+    if (it.shruthi && !it.srcLabel) { /* the admin already set this pitch: keep it */ }
+    else if (mk) { it.shruthi = mk; it.srcLabel = "Member's key: " + mk; }
+    else { var pk = pickKey(s, S.bh[it.bhajanId]); it.shruthi = pk.value; it.srcLabel = pk.label; }
   } else { it.srcLabel = ''; }
   saveDraftLocal(); renderBuilder();
 }
