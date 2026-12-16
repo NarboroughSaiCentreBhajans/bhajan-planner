@@ -57,6 +57,12 @@
   .seg { display:inline-flex; border:1px solid var(--saffron); border-radius:9px; overflow:hidden; margin-bottom:8px; }
   .seg button { border:0; background:#fff; padding:7px 14px; font:inherit; font-weight:600; color:var(--saffron-dark); cursor:pointer; }
   .seg button.on { background:var(--saffron); color:#fff; }
+  details.mem { border-bottom:1px solid var(--line); padding:4px 0; }
+  details.mem:last-child { border-bottom:0; }
+  details.mem > summary { cursor:pointer; padding:8px 2px; display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  details.mem .memstars { padding:2px 0 8px 18px; }
+  .memrow { padding:7px 0; border-top:1px dashed var(--line); }
+  .memcount { flex:0 0 auto; font-weight:700; color:var(--saffron-dark); background:#f6ead8; border-radius:10px; padding:3px 10px; font-size:14px; white-space:nowrap; }
   .login { max-width:360px; margin:60px auto; padding:0 16px; text-align:center; }
   .err { color:var(--red); margin-top:8px; min-height:20px; }
   .ok { background:#e6f4e7; border:1px solid #b9dcbc; border-radius:10px; padding:10px; margin-top:10px; }
@@ -114,6 +120,7 @@
     <button data-act="tab" data-t="singers">Singers <span class="cnt" id="cntSingers" hidden></span></button>
     <button data-act="tab" data-t="recordings">Past recordings</button>
     <button data-act="tab" data-t="import">Import</button>
+    <button data-act="tab" data-t="members">Members</button>
     <button data-act="tab" data-t="settings">Settings</button>
   </nav>
   <main>
@@ -238,6 +245,15 @@ Sharanam Ganesha</pre></details>
         <div class="btns"><button class="btn primary" data-act="impPreview">Preview</button><button class="btn ghost" data-act="impClear">Clear</button></div>
       </div>
       <div id="impPreview"></div>
+    </section>
+
+    <section id="tab-members" hidden>
+      <div class="bar"><h2>Members</h2><button class="btn small" data-act="memRefresh">Refresh</button></div>
+      <p class="small muted">Everyone who has signed up for &quot;My bhajans&quot;, with the bhajans they starred &#9733; to practise. Tap a member to see their starred bhajans. You never see a PIN.</p>
+      <div class="seg"><button data-act="memView" data-m="members" class="on">By member</button><button data-act="memView" data-m="most">Most starred</button></div>
+      <input type="search" id="memSearch" placeholder="Search by name or bhajan..." autocomplete="off" aria-label="Search members">
+      <div id="memSummary" class="muted small" style="margin:6px 0"></div>
+      <div class="card" id="membersBox"></div>
     </section>
 
     <section id="tab-settings" hidden>
@@ -443,9 +459,10 @@ function fillDatalists() {
 // ---------- tabs ----------
 function showTab(t) {
   S.tab = t;
-  ['inbox', 'library', 'build', 'lists', 'singers', 'recordings', 'import', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
+  ['inbox', 'library', 'build', 'lists', 'singers', 'recordings', 'import', 'members', 'settings'].forEach(function (x) { $('tab-' + x).hidden = (x !== t); });
   if (t === 'recordings') { recLoad(); }
-  if (t === 'settings') { upLoad(); mbLoad(); }
+  if (t === 'settings') { upLoad(); }
+  if (t === 'members') { memLoad(); }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
 }
@@ -1032,9 +1049,10 @@ function renderSettings() {
     '<div id="upBox"></div>' +
     '<div class="row2">' + inp('Person\'s name', 'upName', '', 'maxlength="60" placeholder="e.g. Anita"') + '<div class="btns" style="align-self:end;margin:0 0 2px"><button class="btn primary" data-act="upAdd">Create code</button></div></div></div>' +
     '<div class="card"><h3 style="margin-top:0">Singers\' PINs (My bhajans)</h3>' +
+    '<p class="small muted">Members and their starred bhajans are on the <b>Members</b> tab, where you can also reset a forgotten PIN.</p>' +
     '<p class="small muted">Singers who have set a PIN on the members\' &quot;My bhajans&quot; tab. If someone forgets their PIN, press Reset: it is removed (and their remembered phones are signed out) so they can choose a new one. You never see a PIN. A singer only sees rows where the list shows their full first name and surname exactly as they enter it (case, spaces, hyphens and apostrophes do not matter).</p>' +
-    '<div id="mbBox"></div></div>';
-  renderUploaders(); renderMembers();
+    '</div>';
+  renderUploaders();
 }
 var UP_PAGE = 'https://narboroughsaicentrebhajans.github.io/bhajan-planner/upload.html', UP_SHORT = 'https://is.gd/nrscrecordings';
 S.uploaders = null; S.upNew = null;
@@ -1047,6 +1065,52 @@ function renderMembers() {
   if (!S.members.length) { box.innerHTML = '<div class="muted small" style="margin:8px 0">Nobody has set a PIN yet.</div>'; return; }
   box.innerHTML = S.members.map(function (m) { return '<div class="pick"><div><b>' + esc(m.name) + '</b><div class="muted small">Set ' + esc(m.created || '') + (m.last ? ' &middot; last signed in ' + esc(m.last) : '') + (m.devices ? ' &middot; ' + m.devices + ' remembered phone' + (m.devices > 1 ? 's' : '') : '') + '</div></div><button class="btn small danger" data-act="mbReset" data-key="' + esc(m.key) + '">Reset PIN</button></div>'; }).join('');
 }
+// ---------- Members tab: everyone signed up for My bhajans and the bhajans they starred ----------
+S.mem = null; S.memView = 'members'; S.memOpen = {};
+function memLoad() {
+  api('memberStars', {}).then(function (r) { S.mem = { members: r.members || [], most: r.mostStarred || [] }; renderMembersTab(); })
+    .catch(function (e) { var old = /Unknown action/.test(e.message || ''); S.mem = { members: [], most: [], error: old ? 'The server has not been updated for the Members tab yet.' : (e.message || 'Could not load.') }; renderMembersTab(); if (!old) { fail(e); } });
+}
+function memKeys(x) { var k = []; if (x.g) { k.push('Gents ' + x.g); } if (x.l) { k.push('Ladies ' + x.l); } return k.join(' &middot; '); }
+function memBits(x, withDate) {
+  var bits = []; if (x.d) { bits.push(esc(x.d)); } if (x.sp) { bits.push(esc(x.sp)); } var kk = memKeys(x); if (kk) { bits.push(kk); }
+  if (withDate && x.a) { bits.push('starred ' + esc(x.a)); }
+  if (x.hidden) { bits.push('hidden from the public pages'); } if (x.gone) { bits.push('no longer in the library'); }
+  return bits.length ? '<div class="muted small">' + bits.join(' &middot; ') + '</div>' : '';
+}
+function renderMembersTab() {
+  var box = $('membersBox'); if (!box) { return; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act=memView]'), function (b) { b.classList.toggle('on', b.dataset.m === S.memView); });
+  var sum = $('memSummary');
+  if (!S.mem) { box.innerHTML = '<div class="muted small">Loading...</div>'; sum.textContent = ''; return; }
+  if (S.mem.error) { box.innerHTML = '<div class="muted small">' + esc(S.mem.error) + '</div>'; sum.textContent = ''; return; }
+  var ms = S.mem.members;
+  if (!ms.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">No one has signed up yet.</div>'; sum.textContent = ''; return; }
+  var q = ($('memSearch').value || '').trim().toLowerCase();
+  var totalStars = ms.reduce(function (n, m) { return n + m.stars.length; }, 0);
+  sum.textContent = ms.length + (ms.length === 1 ? ' member' : ' members') + ' signed up · ' + totalStars + (totalStars === 1 ? ' star' : ' stars') + ' in total';
+  if (S.memView === 'most') {
+    var list = S.mem.most.filter(function (x) { return !q || (x.t || '').toLowerCase().indexOf(q) >= 0 || x.names.some(function (n) { return n.toLowerCase().indexOf(q) >= 0; }); });
+    if (!S.mem.most.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">No bhajans have been starred yet.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">Nothing matches that search.</div>'; return; }
+    box.innerHTML = list.map(function (x, i) {
+      return '<div class="pick" style="align-items:flex-start"><div style="flex:1"><b>' + (i + 1) + '. ' + esc(x.t || '(unknown bhajan)') + '</b>' + memBits(x, false) +
+        '<div class="small" style="margin-top:3px">Starred by: ' + esc(x.names.join(', ')) + '</div></div><span class="memcount">' + x.count + (x.count === 1 ? ' star' : ' stars') + '</span></div>';
+    }).join('');
+    return;
+  }
+  var shown = ms.filter(function (m) { return !q || (m.name || '').toLowerCase().indexOf(q) >= 0 || m.stars.some(function (x) { return (x.t || '').toLowerCase().indexOf(q) >= 0; }); });
+  if (!shown.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">No member matches that search.</div>'; return; }
+  box.innerHTML = shown.map(function (m) {
+    var n = m.stars.length;
+    return '<details class="mem" data-key="' + esc(m.key) + '"' + (S.memOpen[m.key] || (q && n) ? ' open' : '') + '><summary><div><b>' + esc(m.name || '(no name)') + '</b><div class="muted small">Signed up ' + esc(m.created || '') + (m.last ? ' &middot; last signed in ' + esc(m.last) : '') + (m.devices ? ' &middot; ' + m.devices + ' remembered phone' + (m.devices > 1 ? 's' : '') : '') + '</div></div><span class="memcount">' + n + (n === 1 ? ' star' : ' stars') + '</span></summary>' +
+      '<div class="memstars">' + (n ? m.stars.map(function (x) { return '<div class="memrow"><b>&#9733; ' + esc(x.t || '(unknown bhajan)') + '</b>' + memBits(x, true) + '</div>'; }).join('') : '<div class="muted small" style="padding:6px 0">No starred bhajans yet.</div>') +
+      '<div class="btns" style="margin-top:6px"><button class="btn small danger" data-act="mbReset" data-key="' + esc(m.key) + '">Reset PIN</button></div></div></details>';
+  }).join('');
+}
+$('memSearch').addEventListener('input', renderMembersTab);
+$('membersBox').addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('mem')) { S.memOpen[d.dataset.key] = d.open; } }, true);
+
 function renderUploaders() {
   var box = $('upBox'); if (!box) { return; }
   var h = '';
@@ -1432,10 +1496,12 @@ function fuUpload(file, call, prog) {
 function recUpload(file) { return fuUpload(file, function (a, p) { return api(a, p); }, recProg); }
 window.addEventListener('beforeunload', function (e) { if (S.recBusy) { e.preventDefault(); e.returnValue = ''; } });
 Object.assign(A, {
+  memRefresh: function () { S.mem = null; renderMembersTab(); memLoad(); },
+  memView: function (d) { S.memView = d.m; renderMembersTab(); },
   mbReset: function (d) {
-    var m = (S.members || []).filter(function (x) { return x.key === d.key; })[0];
+    var m = ((S.mem && S.mem.members) || S.members || []).filter(function (x) { return x.key === d.key; })[0];
     if (!confirm('Reset the PIN for ' + (m ? m.name : 'this singer') + '? They will choose a new one next time they open My bhajans.')) { return; }
-    api('memberReset', { key: d.key }, 'Resetting...').then(function (r) { S.members = r.members || []; renderMembers(); toast('PIN reset.'); }).catch(fail);
+    api('memberReset', { key: d.key }, 'Resetting...').then(function () { memLoad(); toast('PIN reset.'); }).catch(fail);
   },
   upAdd: function () {
     var name = $('upName').value.trim(); if (!name) { toast('Please type the person\'s name.', true); return; }
