@@ -258,7 +258,7 @@
     <div class="card" id="mbLogin">
       <h2 class="rtitle" style="margin-top:0">My bhajans</h2>
       <div class="mbnote" id="mbWhy" style="display:none;margin-top:0;margin-bottom:10px">&#9733; Sign in to save bhajans to your practice list. Your star is saved as soon as you are in.</div>
-      <div class="rmeta">See the bhajans you have sung on our Thursday lists, and the key you sang each one in, so you can keep track. Star &#9734; bhajans you want to practise. It is private to you and protected by a 4-digit PIN.</div>
+      <div class="rmeta">Anyone can create an account with their full name (first name and surname) and a 4-digit PIN, even if you have not sung yet. Once your name appears on a Thursday list, the bhajans you have sung, with the date and key, show up here automatically. Star &#9734; bhajans you want to practise. It is private to you.</div>
       <form id="mbForm" autocomplete="off" novalidate>
         <label for="mbFirst">First name</label>
         <input id="mbFirst" type="text" autocomplete="given-name" maxlength="50">
@@ -267,7 +267,7 @@
         <label for="mbPin" id="mbPinLbl">4-digit PIN</label>
         <input id="mbPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&#8226;&#8226;&#8226;&#8226;">
         <div id="mbSetup" style="display:none">
-          <div class="mbnote">This is your first time here. Choose a 4-digit PIN you will remember, type it above, and type it again here.</div>
+          <div class="mbnote">There is no account for this name yet. To create one, choose a 4-digit PIN you will remember, type it above, and type it again here. Please check the spelling of your first name and surname: your sung bhajans are found by your full name as the coordinator writes it.</div>
           <label for="mbPin2">Type the PIN again</label>
           <input id="mbPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="&#8226;&#8226;&#8226;&#8226;">
         </div>
@@ -279,9 +279,9 @@
     </div>
     <div class="card" id="mbView" style="display:none">
       <div class="mbwho"><div><h2 class="rtitle" id="mbHello" style="margin-top:0"></h2><div class="mbstats" id="mbStats"></div></div><button type="button" class="link" id="mbOut">Sign out</button></div>
-      <h3 class="mbh">&#9733; To practise <span id="mbPrCount"></span></h3>
+      <h3 class="mbh">&#9733; Starred &ndash; to practise <span id="mbPrCount"></span></h3>
       <div id="mbPractice"></div>
-      <h3 class="mbh">Bhajans I have sung</h3>
+      <h3 class="mbh">Bhajans I've sung</h3>
       <input id="mbSearch" type="search" placeholder="Search my bhajans..." autocomplete="off" aria-label="Search my bhajans">
       <div class="mbtools" style="margin-top:8px"><select id="mbSort" aria-label="Sort"><option value="dn">Date: newest first</option><option value="do">Date: oldest first</option><option value="ta">Bhajan: A to Z</option><option value="tn">Bhajan: most sung first</option></select>
         <select id="mbKeyF" aria-label="Filter by key"><option value="">All keys</option></select></div>
@@ -1025,7 +1025,7 @@
     if (!!mbStars[id] === on) { return; }
     starLocal(id, on); starRefresh(); mbRenderPractice();
     call('member', ['starSet', mbWhoP({ bhajan: id, on: on })]).then(function () {
-      mbToast(on ? '\u2605 Added to To practise (in My bhajans)' : 'Removed from To practise');
+      mbToast(on ? '\u2605 Added to Starred \u2013 to practise (in My bhajans)' : 'Removed from To practise');
     }).catch(function (e) {
       starLocal(id, !on); starRefresh(); mbRenderPractice();
       if (/sign in again/i.test(e.message || '')) { mbForget(); mbToast('Please sign in again to use your practice list.'); }
@@ -1109,7 +1109,7 @@
     var box = $('mbPractice'); if (!box || !mbWho) { return; }
     box.textContent = '';
     $('mbPrCount').textContent = mbStarList.length ? '(' + mbStarList.length + ')' : '';
-    if (!mbStarList.length) { box.appendChild(el('div', 'mbempty', 'Nothing starred yet. Tap the \u2606 next to any bhajan in Lyrics & history to add it here.')); return; }
+    if (!mbStarList.length) { box.appendChild(el('div', 'mbempty', 'No starred bhajans yet. Tap the \u2606 next to any bhajan in Lyrics & history to add it here.')); return; }
     var last = {}; (mbRows || []).forEach(function (x) { if (x.b && !last[x.b]) { last[x.b] = x; } });   // rows are newest first
     var frag = document.createDocumentFragment();
     mbStarList.forEach(function (s) {
@@ -1137,7 +1137,7 @@
     $('mbStats').textContent = all.length ? ('You have sung ' + all.length + (all.length === 1 ? ' bhajan' : ' bhajans') + ' (' + distinct + ' different) since ' + mbNice(all[all.length - 1].d) + '.') : '';
     var box = $('mbList'); box.textContent = '';
     if (mbRows === null) { box.appendChild(el('div', 'mbempty', 'Loading...')); return; }
-    if (!all.length) { emptyMsg(box, '\u{1F3B5}', 'Nothing here yet. Your bhajans appear once the Thursday has arrived and the list has been shared.'); return; }
+    if (!all.length) { emptyMsg(box, '\u{1F3B5}', 'Once you\'re on a Thursday list, your bhajans will appear here.'); return; }
     if (!rows.length) { emptyMsg(box, '\u{1F50D}', 'No bhajans match that search.'); return; }
     if (q || kf || sort !== 'dn') { var c = el('div', 'mbstats', rows.length + (rows.length === 1 ? ' match' : ' matches')); box.appendChild(c); }
     var frag = document.createDocumentFragment();
