@@ -171,6 +171,9 @@
   .mbrow .mbgo { background:none; border:0; padding:0; margin:0; width:auto; text-align:left; font-weight:700; font-size:16px; color:var(--saffron-dark); cursor:pointer; border-radius:0; }
   .mbkey { flex:0 0 auto; min-width:44px; text-align:center; font-weight:800; color:var(--saffron-dark); background:#f6ead8; border-radius:10px; padding:5px 10px; font-size:16px; }
   .mbkey.none { color:var(--muted); font-weight:500; background:#f4efe8; }
+  .mbclip { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }
+  .mbclip button { width:auto; margin:0; padding:4px 10px; font-size:12px; font-weight:600; border-radius:8px; background:#fff; color:var(--saffron-dark); border:1px solid #f0cfa0; }
+  .mbclip audio { width:100%; height:34px; margin-top:4px; }
   .mbchk { display:flex; align-items:center; gap:8px; font-weight:500; margin-top:12px; }
   .mbchk input { width:auto; }
   #mbPin, #mbPin2 { letter-spacing:6px; text-align:center; font-size:22px; max-width:170px; }
@@ -1314,15 +1317,80 @@
       var row = el('div', 'mbrow'), left = el('div', ''), kk = el('span', 'mbkey' + (x.k ? '' : ' none'), x.k || '\u2014');
       left.appendChild(el('div', 'mbt', x.t)); left.appendChild(el('div', 'mbd', mbNice(x.d)));
       if (times[x.t] > 1 && sort === 'tn') { left.appendChild(el('div', 'mbd', 'Sung ' + times[x.t] + ' times')); }
+      if (x.clipId) {
+        var cbox = el('div', 'mbclip');
+        var pbtn = el('button', '', '\u25B6 Listen'); pbtn.type = 'button';
+        var dbtn = el('button', '', '\u2B07 Download'); dbtn.type = 'button';
+        pbtn.addEventListener('click', function () { mbPlayClip(x, cbox, pbtn); });
+        dbtn.addEventListener('click', function () { mbDownloadClip(x, dbtn); });
+        cbox.appendChild(pbtn); cbox.appendChild(dbtn);
+        left.appendChild(cbox);
+      }
       row.appendChild(left); row.appendChild(kk); frag.appendChild(row);
     });
     box.appendChild(frag);
   }
+
+  var mbClipCache = {};
+  function mbClearClips() {
+    Object.keys(mbClipCache).forEach(function (k) { try { URL.revokeObjectURL(mbClipCache[k].url); } catch (e) {} });
+    mbClipCache = {};
+  }
+  function mbFetchClip(clipId, onProg) {
+    if (mbClipCache[clipId]) { return Promise.resolve(mbClipCache[clipId]); }
+    var chunks = [], mime = 'audio/mp4', fileName = 'bhajan-clip.m4a';
+    function next(offset) {
+      return call('member', ['clip', mbWhoP({ clipId: clipId, offset: offset, length: 1536 * 1024 })]).then(function (r) {
+        if (r.mime) { mime = r.mime; }
+        if (r.fileName) { fileName = r.fileName; }
+        if (r.b64) {
+          var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+          chunks.push(arr);
+        }
+        if (onProg && r.size) { onProg(Math.min(99, Math.round((r.nextOffset || 0) * 100 / r.size))); }
+        if (r.done || !r.b64 || (r.size && r.nextOffset >= r.size)) {
+          var blob = new Blob(chunks, { type: mime });
+          var item = { blob: blob, url: URL.createObjectURL(blob), fileName: fileName };
+          mbClipCache[clipId] = item;
+          return item;
+        }
+        return next(r.nextOffset);
+      });
+    }
+    return next(0);
+  }
+  function mbPlayClip(x, cbox, btn) {
+    var ex = cbox.querySelector('audio');
+    if (ex) { ex.play().catch(function () {}); return; }
+    btn.disabled = true; btn.textContent = 'Loading...';
+    mbFetchClip(x.clipId, function (pct) { btn.textContent = 'Loading ' + pct + '%...'; }).then(function (item) {
+      btn.disabled = false; btn.textContent = '\u25B6 Listen';
+      var au = document.createElement('audio'); au.controls = true; au.src = item.url;
+      cbox.appendChild(au);
+      au.play().catch(function () {});
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = '\u25B6 Listen';
+      mbShowErr((e && e.message) || 'Could not load that clip.');
+    });
+  }
+  function mbDownloadClip(x, btn) {
+    btn.disabled = true; btn.textContent = 'Preparing...';
+    mbFetchClip(x.clipId).then(function (item) {
+      btn.disabled = false; btn.textContent = '\u2B07 Download';
+      var a = document.createElement('a'); a.href = item.url; a.download = x.clipName || item.fileName || 'bhajan-clip.m4a';
+      document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = '\u2B07 Download';
+      mbShowErr((e && e.message) || 'Could not download that clip.');
+    });
+  }
+
   ['mbSearch', 'mbSort', 'mbKeyF'].forEach(function (id) { $(id).addEventListener(id === 'mbSearch' ? 'input' : 'change', mbRender); });
   $('mbOut').addEventListener('click', function () {
     var sv = mbSaved(), who = mbWho;
     if (sv && sv.token && who) { call('member', ['logout', { first: who.first, last: who.last, token: sv.token }]).catch(function () { /* the token expires on its own */ }); }
-    mbPending = null; mbForget(); window.scrollTo(0, 0);
+    mbPending = null; mbClearClips(); mbForget(); window.scrollTo(0, 0);
   });
   ['mbPin', 'mbPin2'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); }); });
   $('mbForm').addEventListener('submit', function (ev) {
@@ -1346,7 +1414,7 @@
       mbEnter(r, first, last, pin);
     }).catch(function (e) {
       var msg = e.message === 'connection problem' || e.message === 'Failed' ? 'Sorry, that did not work. Please check your connection and try again.' : e.message;
-      if (up && /already been set/i.test(e.message || '')) { mbShowErr('This name already has an account. Please sign in instead.'); mbSwitch('in', ''); return; }
+      if (up && /already taken|already been set/i.test(e.message || '')) { mbShowErr('An account is already taken in this name'); mbSwitch('in', ''); return; }
       mbShowErr(msg);
     })
       .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = mbMode === 'up' ? 'Sign up' : 'Sign in'; } });

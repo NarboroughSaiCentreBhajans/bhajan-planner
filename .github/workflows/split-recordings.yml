@@ -1,0 +1,33 @@
+name: Split Thursday recordings
+# Splits a Thursday session recording into per-bhajan clips with gentle fades (1.0 s in, 1.5 s out)
+# and uploads them to the private "Bhajan Member Clips" Drive folder as pending admin review.
+# Never commits audio, names, or results to this public repository, and uploads no artifacts.
+on:
+  repository_dispatch:
+    types: [split-recording]
+  schedule:
+    # Thursday evening & Friday morning UTC (backstop when instant dispatch token is not configured)
+    - cron: '*/30 20-23 * * 4'
+    - cron: '*/30 0-12 * * 5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: split-recordings
+  cancel-in-progress: false
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg and numpy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-numpy
+      - name: Run split worker
+        env:
+          SPLIT_JOB_ID: ${{ github.event.client_payload.jobId }}
+          SPLIT_JOB_TOKEN: ${{ github.event.client_payload.jobToken }}
+          SPLIT_SECRET: ${{ secrets.SPLIT_SECRET }}
+        run: python3 tools/run_split_job.py

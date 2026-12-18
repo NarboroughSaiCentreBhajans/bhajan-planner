@@ -94,6 +94,17 @@
   a.btn { text-decoration:none; display:inline-block; }
   .rbar { height:10px; background:#eee; border-radius:6px; overflow:hidden; margin-top:6px; } .rbar > i { display:block; height:100%; width:0; background:var(--saffron); transition:width .3s; }
   #tab-recordings .recrow { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; } #tab-recordings .recrow > * { flex:1 1 200px; }
+  .fmatch { font-size:12px; color:#1b5e20; background:#e8f5e9; border:1px solid #c8e6c9; border-radius:8px; padding:4px 8px; margin-top:4px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .fmatch a, .fmatch button { font-size:12px; background:none; border:none; color:#9e4700; text-decoration:underline; cursor:pointer; padding:0; font-weight:600; }
+  .fwarn { font-size:12px; color:#8a5300; background:#fff6e0; border:1px solid #f0cfa0; border-radius:8px; padding:4px 8px; margin-top:4px; }
+  .sp-wave { width:100%; height:76px; display:block; border:1px solid #e6d8c3; border-radius:8px; background:#fffdf8; cursor:pointer; margin:8px 0; }
+  .sp-tbl { width:100%; border-collapse:collapse; font-size:13px; margin:8px 0; }
+  .sp-tbl th, .sp-tbl td { border-bottom:1px solid #efe6d8; padding:6px 6px; text-align:left; vertical-align:middle; }
+  .sp-tbl th { color:var(--muted); font-weight:600; font-size:12px; }
+  .conf-g { background:#e8f5e9; color:#1b5e20; padding:2px 7px; border-radius:99px; font-weight:700; font-size:12px; }
+  .conf-a { background:#fff3d6; color:#8a5300; padding:2px 7px; border-radius:99px; font-weight:700; font-size:12px; }
+  .sp-nudge { display:flex; flex-wrap:wrap; gap:4px; }
+  .sp-nudge .btn { padding:3px 7px; font-size:11px; }
 </style>
 </head>
 <body>
@@ -213,12 +224,21 @@
           <label>Date<input type="date" id="rcDate"></label>
         </div>
         <label>Title or notes (optional)<input id="rcTitle" maxlength="200" placeholder="e.g. Bhajans with the youth group"></label>
-        <label>Upload an audio or video file <span class="muted">(big files are fine, up to 1 GB; the file goes straight to Drive - keep this page open until it finishes)</span><input type="file" id="rcFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.m4v,.webm,.3gp"></label>
-        <label>...or paste a link (YouTube, Google Drive, or any web page)<input id="rcLink" type="url" placeholder="https://..."></label>
-        <div id="rcHint" class="small muted" style="margin-top:6px" hidden>Leave the file and the link empty to keep the current recording. Choose a new file or paste a new link to replace it.</div>
+        <div class="seg" style="margin:10px 0 6px"><button type="button" data-act="recMode" data-m="single" class="on" id="rmSingle">Single full recording</button><button type="button" data-act="recMode" data-m="separate" id="rmSep">Separate clips (one per bhajan, in list order)</button></div>
+        <div id="rcSingleBox">
+          <label>Upload an audio or video file <span class="muted">(big files are fine, up to 1 GB; the file goes straight to Drive - keep this page open until it finishes)</span><input type="file" id="rcFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.m4v,.webm,.3gp"></label>
+          <label>...or paste a link (YouTube, Google Drive, or any web page)<input id="rcLink" type="url" placeholder="https://..."></label>
+          <div id="rcHint" class="small muted" style="margin-top:6px" hidden>Leave the file and the link empty to keep the current recording. Choose a new file or paste a new link to replace it.</div>
+        </div>
+        <div id="rcSepBox" hidden>
+          <p class="small muted" style="margin:4px 0">Upload separate audio clips, one per sung bhajan (excluding Swami's bhajan and prayers), in list order. They go straight to the private <b>Bhajan Member Clips</b> Drive folder as pending review — you can play, reorder, and approve them below before any member sees them.</p>
+          <label>Choose audio clips (multiple files)<input type="file" id="rcSepFiles" multiple accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac"></label>
+          <div id="rcSepInfo" class="small muted" style="margin-top:4px"></div>
+        </div>
         <div id="rcProg" class="small" hidden><span id="rcProgTxt"></span><div class="rbar"><i id="rcProgBar"></i></div></div>
         <div class="btns"><button class="btn primary" data-act="recSave" id="rcSave">Save recording</button></div>
       </div>
+      <div id="splitReviewBox"></div>
       <div id="recList"></div>
     </section>
 
@@ -660,6 +680,86 @@ function openBhajan(b, ctx) {
 
 // ---------- KEYS / DRAFT ----------
 function findSinger(name) { return name ? S.singerBy[norm(name)] || null : null; }
+var NAME_SPLIT = /(\s*(?:&|\+|\/|\,|;|\band\b)\s*)/i;
+function nameParts(text) {
+  return String(text || '').split(NAME_SPLIT).map(function (t, i) {
+    if (i % 2 === 1) { return { sep: true, text: t }; }
+    var w = t.trim().split(/\s+/).filter(Boolean);
+    return { sep: false, text: t, first: w[0] || '', last: w.slice(1).join(' ') };
+  });
+}
+function nameLetters(s) {
+  var x = String(s || '');
+  try { x = x.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return x.replace(/[^A-Za-z\u00C0-\u024F]/g, '');
+}
+function hasFullNamePart(part) {
+  var w = String(part || '').trim().split(/\s+/).filter(Boolean);
+  return w.length >= 2 && !!nameLetters(w[0]) && !!nameLetters(w[w.length - 1]);
+}
+function firstNameOnlyParts(text) {
+  var bad = [];
+  nameParts(text).forEach(function (p) { if (!p.sep && p.text.trim() && !hasFullNamePart(p.text.trim())) { bad.push(p.text.trim()); } });
+  return bad;
+}
+function normNameToken(s) {
+  var x = String(s || '');
+  try { x = x.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return x.toLowerCase().replace(/[^a-z0-9\-\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+function splitFirstLast(fullName) {
+  var w = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) { return { first: normNameToken(fullName), last: '' }; }
+  return { first: normNameToken(w.slice(0, -1).join(' ')), last: normNameToken(w[w.length - 1]) };
+}
+function levDist(a, b) {
+  if (a === b) { return 0; }
+  var m = a.length, n = b.length;
+  if (!m) { return n; } if (!n) { return m; }
+  var prev = [], cur = [];
+  for (var j = 0; j <= n; j++) { prev[j] = j; }
+  for (var i = 1; i <= m; i++) {
+    cur[0] = i;
+    var ca = a.charCodeAt(i - 1);
+    for (var j2 = 1; j2 <= n; j2++) {
+      var c = ca === b.charCodeAt(j2 - 1) ? 0 : 1;
+      cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + c);
+    }
+    var tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function fuzzyResolveSinger(text) {
+  var people = (S.data && S.data.knownPeople) || [];
+  if (!people.length) { return { text: text, changed: [] }; }
+  var changed = [];
+  var out = nameParts(text).map(function (p) {
+    if (p.sep) { return p.text; }
+    var clean = p.text.trim().replace(/\s+/g, ' ');
+    if (!clean || !hasFullNamePart(clean)) { return p.text; }
+    var ck = clean.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (var i = 0; i < people.length; i++) {
+      if (people[i].toLowerCase().replace(/[^a-z0-9]/g, '') === ck) {
+        if (people[i] !== clean) { changed.push({ from: clean, to: people[i] }); }
+        return people[i];
+      }
+    }
+    var a = splitFirstLast(clean), best = null;
+    for (var j = 0; j < people.length; j++) {
+      var b = splitFirstLast(people[j]);
+      if (!b.first || !b.last) { continue; }
+      var df = levDist(a.first, b.first) / Math.max(a.first.length, b.first.length, 1);
+      var dl = levDist(a.last, b.last) / Math.max(a.last.length, b.last.length, 1);
+      var dist = 0.5 * df + 0.5 * dl;
+      if (dist <= 0.30 && df <= 0.35 && dl <= 0.35 && (!best || dist < best.dist - 1e-6)) {
+        best = { name: people[j], dist: dist };
+      }
+    }
+    if (best) { changed.push({ from: clean, to: best.name }); return best.name; }
+    return clean;
+  }).join('');
+  return { text: out, changed: changed };
+}
 // Pre-fill: only the key this singer last used for this same bhajan; otherwise blank. (The singer's usual key is not used: a key belongs to one bhajan.)
 function pickKey(singer, b) {
   if (!singer || !b) { return { value: '', label: '' }; }
@@ -730,8 +830,10 @@ function itemHtml(it, i) {
   return '<div class="item"><div class="item-top"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="ititle">' + esc(it.title) + '</div>' +
     '<div class="muted small">' + esc(meta) + ' ' + (b ? speedSel(b) + ' ' + lastBadge(b) : '') + (b && !hasLy(b) ? ' <span class="badge a">no lyrics</span>' : '') + '</div></div>' +
     '<div class="mv"><button class="btn small ghost" data-act="up" data-i="' + i + '" aria-label="Move up">&#9650;</button><button class="btn small ghost" data-act="down" data-i="' + i + '" aria-label="Move down">&#9660;</button><button class="btn small danger" data-act="remove" data-i="' + i + '" aria-label="Remove">&#10005;</button></div></div>' +
-    '<div class="row2"><label>Lead singer<input list="singerList2" data-f="singer" data-i="' + i + '" value="' + esc(it.singer) + '" placeholder="Choose or type a name"></label>' +
+    '<div class="row2"><label>Lead singer (first name &amp; surname)<input list="singerList2" data-f="singer" data-i="' + i + '" value="' + esc(it.singer) + '" placeholder="e.g. Ketan Gokani (duet: A B &amp; C D)"></label>' +
     '<label>Shruthi' + pitchSel('data-f="shruthi" data-i="' + i + '"', it.shruthi) + '</label></div>' +
+    (it.matchedNote ? '<div class="fmatch"><span>' + esc(it.matchedNote) + '</span><button type="button" data-act="keepTyped" data-i="' + i + '">Keep &quot;' + esc(it.typedRaw || '') + '&quot;</button></div>' : '') +
+    (it.singer && firstNameOnlyParts(it.singer).length ? '<div class="fwarn">First name and surname required for: <b>' + esc(firstNameOnlyParts(it.singer).join(', ')) + '</b></div>' : '') +
     hintsHtml(it, i) +
     '<input data-f="notes" data-i="' + i + '" value="' + esc(it.notes) + '" placeholder="Note (optional)" style="margin-top:6px">' +
     '</div>';
@@ -842,12 +944,19 @@ function suggest() {
   if (!S.sugg.length) { toast('No bhajans match those settings.', true); }
 }
 function stripItems(d) {
-  return d.items.map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId || '', singer: it.singer || '', shruthi: it.shruthi || '', notes: it.notes || '' }; });
+  return d.items.map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId || '', singer: it.singer || '', shruthi: it.shruthi || '', notes: it.notes || '', keepTyped: !!it.keepTyped }; });
 }
 function saveList() {
   var d = S.draft;
   if (!d.date) { toast('Choose a date first.', true); return; }
   if (!d.items.length) { toast('Add at least one bhajan.', true); return; }
+  for (var ii = 0; ii < d.items.length; ii++) {
+    var sn = (d.items[ii].singer || '').trim();
+    if (sn) {
+      var bad = firstNameOnlyParts(sn);
+      if (bad.length) { toast('Please enter both first name and surname for "' + bad[0] + '" (item ' + (ii + 1) + ').', true); return; }
+    }
+  }
   var makeSlides = $('dSlides').checked;
   var noLyr = d.items.filter(function (it) { var b = S.bh[it.bhajanId]; return b && !hasLy(b); }).length;
   if (makeSlides && noLyr && !confirm(noLyr + ' bhajan(s) have no lyrics yet, so their slides will show only the title. Save anyway?')) { return; }
@@ -1059,8 +1168,9 @@ function renderSettings() {
     '<div class="card"><h3 style="margin-top:0">Singers\' PINs (My bhajans)</h3>' +
     '<p class="small muted">Members and their starred bhajans are on the <b>Members</b> tab, where you can also reset a forgotten PIN.</p>' +
     '<p class="small muted">Singers who have set a PIN on the members\' &quot;My bhajans&quot; tab. If someone forgets their PIN, press Reset: it is removed (and their remembered phones are signed out) so they can choose a new one. You never see a PIN. A singer only sees rows where the list shows their full first name and surname exactly as they enter it (case, spaces, hyphens and apostrophes do not matter).</p>' +
-    '</div>';
-  renderUploaders();
+    '</div>' +
+    '<div class="card"><h3 style="margin-top:0">Auto-split recordings &amp; clip storage</h3><div id="splitCfgBox"><div class="muted small">Loading...</div></div></div>';
+  renderUploaders(); renderSplitConfig();
 }
 var UP_PAGE = 'https://narboroughsaicentrebhajans.github.io/bhajan-planner/upload.html', UP_SHORT = 'https://is.gd/nrscrecordings';
 S.uploaders = null; S.upNew = null;
@@ -1076,7 +1186,7 @@ function renderMembers() {
 // ---------- Members tab: everyone signed up for My bhajans and the bhajans they starred ----------
 S.mem = null; S.memView = 'members'; S.memOpen = {};
 function memLoad() {
-  api('memberStars', {}).then(function (r) { S.mem = { members: r.members || [], most: r.mostStarred || [] }; renderMembersTab(); })
+  api('memberStars', {}).then(function (r) { S.mem = { members: r.members || [], most: r.mostStarred || [], dupAttempts: r.dupAttempts || [] }; renderMembersTab(); })
     .catch(function (e) { var old = /Unknown action/.test(e.message || ''); S.mem = { members: [], most: [], error: old ? 'The server has not been updated for the Members tab yet.' : (e.message || 'Could not load.') }; renderMembersTab(); if (!old) { fail(e); } });
 }
 function memKeys(x) { var k = []; if (x.g) { k.push('Gents ' + x.g); } if (x.l) { k.push('Ladies ' + x.l); } return k.join(' &middot; '); }
@@ -1092,8 +1202,13 @@ function renderMembersTab() {
   var sum = $('memSummary');
   if (!S.mem) { box.innerHTML = '<div class="muted small">Loading...</div>'; sum.textContent = ''; return; }
   if (S.mem.error) { box.innerHTML = '<div class="muted small">' + esc(S.mem.error) + '</div>'; sum.textContent = ''; return; }
+  var dupHtml = '';
+  if (S.mem.dupAttempts && S.mem.dupAttempts.length) {
+    dupHtml = '<div class="warn" style="margin-bottom:12px"><div class="bar"><b>Blocked duplicate account attempts (' + S.mem.dupAttempts.length + ')</b><button class="btn small ghost" data-act="clearDups">Dismiss</button></div>' +
+      '<div class="small" style="margin-top:4px">' + S.mem.dupAttempts.slice(0, 10).map(function (d) { return '&bull; <b>' + esc(d.name) + '</b> &middot; ' + esc(d.time) + ' (Europe/London)'; }).join('<br>') + '</div></div>';
+  }
   var ms = S.mem.members;
-  if (!ms.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">No one has signed up yet.</div>'; sum.textContent = ''; return; }
+  if (!ms.length) { box.innerHTML = dupHtml + '<div class="muted" style="padding:10px 0">No one has signed up yet.</div>'; sum.textContent = ''; return; }
   var q = ($('memSearch').value || '').trim().toLowerCase();
   var totalStars = ms.reduce(function (n, m) { return n + m.stars.length; }, 0);
   sum.textContent = ms.length + (ms.length === 1 ? ' member' : ' members') + ' signed up · ' + totalStars + (totalStars === 1 ? ' star' : ' stars') + ' in total';
@@ -1109,7 +1224,7 @@ function renderMembersTab() {
   }
   var shown = ms.filter(function (m) { return !q || (m.name || '').toLowerCase().indexOf(q) >= 0 || m.stars.some(function (x) { return (x.t || '').toLowerCase().indexOf(q) >= 0; }); });
   if (!shown.length) { box.innerHTML = '<div class="muted" style="padding:10px 0">No member matches that search.</div>'; return; }
-  box.innerHTML = shown.map(function (m) {
+  box.innerHTML = dupHtml + shown.map(function (m) {
     var n = m.stars.length;
     return '<details class="mem" data-key="' + esc(m.key) + '"' + (S.memOpen[m.key] || (q && n) ? ' open' : '') + '><summary><div><b>' + esc(m.name || '(no name)') + '</b><div class="muted small">Signed up ' + esc(m.created || '') + (m.last ? ' &middot; last signed in ' + esc(m.last) : '') + (m.devices ? ' &middot; ' + m.devices + ' remembered phone' + (m.devices > 1 ? 's' : '') : '') + '</div></div><span class="memcount">' + n + (n === 1 ? ' star' : ' stars') + '</span></summary>' +
       '<div class="memstars">' + (n ? m.stars.map(function (x) { return '<div class="memrow"><b>&#9733; ' + esc(x.t || '(unknown bhajan)') + '</b>' + memBits(x, true) + '</div>'; }).join('') : '<div class="muted small" style="padding:6px 0">No starred bhajans yet.</div>') +
@@ -1288,6 +1403,8 @@ var A = {
   doSaveSinger: function () {
     var g = readSingerForm();
     if (!g.name.trim()) { toast('Name is required.', true); return; }
+    var badS = firstNameOnlyParts(g.name);
+    if (badS.length) { toast('Please enter both first name and surname for "' + badS[0] + '".', true); return; }
     api('saveSinger', { singer: g }, 'Saving...').then(function (res) { apply(res); closeModal(); toast('Saved.'); }).catch(fail);
   },
   doDeleteSinger: function () {
@@ -1328,6 +1445,19 @@ function finishApprove(mode) {
 }
 function onSingerChange(i) {
   var it = S.draft.items[i]; if (!it) { return; }
+  var raw = String(it.singer || '').trim();
+  if (raw && !it.keepTyped) {
+    var fz = fuzzyResolveSinger(raw);
+    if (fz.changed.length) {
+      it.typedRaw = raw;
+      it.singer = fz.text;
+      it.matchedNote = 'Matched to ' + fz.changed.map(function (c) { return c.to; }).join(', ');
+    } else if (!it.matchedNote) {
+      it.typedRaw = '';
+    }
+  } else {
+    it.matchedNote = ''; it.typedRaw = '';
+  }
   var s = findSinger(it.singer);
   it.singerId = s ? s.id : '';
   if (s) {
@@ -1337,7 +1467,7 @@ function onSingerChange(i) {
     else if (mk) { it.shruthi = mk; it.srcLabel = "Member's key: " + mk; }
     else { var pk = pickKey(s, S.bh[it.bhajanId]); it.shruthi = pk.value; it.srcLabel = pk.label; }
   } else { it.srcLabel = ''; }
-  saveDraftLocal(); renderBuilder();
+  saveDraftLocal(); setTimeout(renderBuilder, 0);
 }
 
 
@@ -1369,6 +1499,7 @@ function recReset() {
 function recLoad() {
   if (!$('rcDate').value) { recReset(); }
   api('recList', {}).then(function (r) { S.recs = r.recs || []; renderRecs(); recFillPick(); }).catch(function (e) { S.recs = S.recs || []; renderRecs(); fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for past recordings yet. Deploy the new version of the Apps Script first.') : e); });
+  splitLoad();
 }
 function recKindText(k) { return k === 'file' ? 'Uploaded file' : (k === 'drive' ? 'Drive link' : (k === 'youtube' ? 'YouTube' : 'Link')); }
 function renderRecs() {
@@ -1379,6 +1510,7 @@ function renderRecs() {
     return '<div class="card"><div class="bar"><div><b>' + esc(fmtThu(r.date)) + '</b>' + (r.title ? ' &ndash; ' + esc(r.title) : '') + '</div><span class="badge">' + esc(recKindText(r.kind)) + '</span></div>' +
       '<div class="muted small">Added ' + esc(r.added || '') + (r.by ? ' by ' + esc(r.by) : '') + '</div>' +
       '<div class="btns">' + (/^https:\/\//.test(r.url || '') ? '<a class="btn small" target="_blank" rel="noopener" href="' + esc(r.url) + '">Open / listen</a>' : '') +
+      (r.kind === 'file' ? '<button class="btn small primary" data-act="splitStart" data-date="' + esc(r.date) + '">Auto-split into member clips</button>' : '') +
       '<button class="btn small" data-act="recEdit" data-id="' + esc(r.id) + '">Edit / replace</button><button class="btn small danger" data-act="recDel" data-id="' + esc(r.id) + '">Delete</button></div></div>';
   }).join('');
 }
@@ -1539,6 +1671,13 @@ Object.assign(A, {
     if (S.recBusy) { return; }
     var date = $('rcDate').value, title = $('rcTitle').value.trim(), link = $('rcLink').value.trim(), file = $('rcFile').files && $('rcFile').files[0];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Please choose the date.', true); return; }
+    if (S.recMode === 'separate') {
+      var sfiles = Array.prototype.slice.call(($('rcSepFiles').files) || []);
+      if (!sfiles.length) { toast('Choose one or more audio clips first.', true); return; }
+      S.recBusy = true; $('rcSave').disabled = true;
+      splitUploadSeparate(date, sfiles).catch(function (e) { recProg(''); fail(e); }).then(function () { S.recBusy = false; $('rcSave').disabled = false; $('rcSepFiles').value = ''; });
+      return;
+    }
     if (!file && !link && !S.recEdit) { toast('Please choose a file to upload, or paste a link.', true); return; }
     if (file && link) { toast('Please use either a file or a link, not both.', true); return; }
     var dup = (S.recs || []).filter(function (r) { return r.date === date && r.id !== S.recEdit; })[0];
@@ -1566,6 +1705,327 @@ Object.assign(A, {
     api('recDelete', { id: d.id }, 'Deleting...').then(function (r) { S.recs = r.recs || []; renderRecs(); recFillPick(); toast('Deleted.'); }).catch(fail);
   }
 });
+
+// ---------- Auto-split recordings & review UI ----------
+S.splitJobs = null; S.splitCfg = null; S.splitStorage = null; S.splitGenSecret = '';
+S.recMode = 'single'; S.splitDirty = {}; S.audioCache = {};
+
+function splitLoad() {
+  api('splitList', {}).then(function (r) {
+    S.splitJobs = r.jobs || []; S.splitCfg = r.config || null; S.splitStorage = r.storage || null;
+    renderSplitReview(); renderSplitConfig();
+  }).catch(function () { /* older backend before v25 */ });
+}
+
+function fmtSec(s) {
+  s = Math.max(0, Number(s) || 0);
+  var m = Math.floor(s / 60), rem = (s - m * 60);
+  return m + ':' + (rem < 10 ? '0' : '') + rem.toFixed(1);
+}
+
+function parseMMSS(txt) {
+  txt = String(txt || '').trim();
+  var m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(txt);
+  if (m) { return Number(m[1]) * 60 + Number(m[2]); }
+  var v = Number(txt);
+  return isFinite(v) && v >= 0 ? v : NaN;
+}
+
+function fetchAdminAudio(fileId) {
+  if (S.audioCache[fileId]) { return Promise.resolve(S.audioCache[fileId]); }
+  var chunks = [], mime = 'audio/mp4';
+  function step(offset) {
+    return api('splitClipAudio', { fileId: fileId, offset: offset, length: 1536 * 1024 }, 'Loading audio...').then(function (r) {
+      if (r.mime) { mime = r.mime; }
+      if (r.b64) {
+        var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+        chunks.push(arr);
+      }
+      if (r.done || !r.b64 || (r.size && r.nextOffset >= r.size)) {
+        var url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+        S.audioCache[fileId] = url;
+        return url;
+      }
+      return step(r.nextOffset);
+    });
+  }
+  return step(0);
+}
+
+function drawSplitWave(canvas, job) {
+  if (!canvas || !job) { return; }
+  var ctx = canvas.getContext('2d'); if (!ctx) { return; }
+  var w = canvas.width = canvas.clientWidth || 720, h = canvas.height = 76;
+  ctx.clearRect(0, 0, w, h);
+  var env = job.envelope || [];
+  if (env.length) {
+    var bw = w / env.length;
+    ctx.fillStyle = '#e7b57a';
+    for (var i = 0; i < env.length; i++) {
+      var bh = Math.max(2, (env[i] / 100) * (h - 14));
+      ctx.fillRect(i * bw, h - 6 - bh, Math.max(1, bw - 0.5), bh);
+    }
+  }
+  var dur = Number(job.duration) || 1;
+  (job.cuts || []).forEach(function (c, idx) {
+    var x = Math.max(2, Math.min(w - 2, (Number(c.time) / dur) * w));
+    var ok = (c.confidence === undefined || c.confidence >= 0.65);
+    ctx.strokeStyle = ok ? '#2e7d32' : '#d9731a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    ctx.fillStyle = ok ? '#1b5e20' : '#9e4700';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(String(idx + 1), Math.min(w - 14, x + 3), 12);
+  });
+}
+
+function renderSplitReview() {
+  var box = $('splitReviewBox'); if (!box) { return; }
+  var jobs = S.splitJobs || [];
+  if (!jobs.length) { box.innerHTML = ''; return; }
+  box.innerHTML = jobs.map(function (job) {
+    var stBadge = job.status === 'approved' ? '<span class="badge g">Approved &middot; visible to members</span>'
+      : (job.status === 'pending' ? '<span class="badge a">Pending admin review</span>'
+      : (job.status === 'error' ? '<span class="badge" style="background:#fdeaea;color:#b00020">Error</span>'
+      : '<span class="badge">' + esc(job.status) + '</span>'));
+    var sungN = (job.segments || []).length;
+    var clipN = (job.clips || []).filter(function (c) { return !c.skipped; }).length;
+    var mismatch = sungN && clipN && sungN !== clipN;
+    var dirty = !!S.splitDirty[job.id];
+    var h = '<div class="card" id="sj_' + esc(job.id) + '"><div class="bar"><div><b>Member clips review: ' + esc(fmtThu(job.date)) + '</b> ' + stBadge + '</div>' +
+      '<button class="btn small ghost" data-act="splitRefresh">Refresh</button></div>' +
+      '<div class="small muted" style="margin:4px 0">Bhajans on list (sung): <b>' + sungN + '</b> &middot; N used: <b>' + esc(job.n) + '</b>' + (job.duration ? ' &middot; Recording: ' + fmtSec(job.duration) : '') + ' &middot; Mode: ' + esc(job.mode) + '</div>';
+    if (job.error) { h += '<div class="warn small">' + esc(job.error) + '</div>'; }
+    if (mismatch) { h += '<div class="warn small">Clip count (' + clipN + ') does not match sung bhajans on list (' + sungN + '). Adjust N or reorder before approving.</div>'; }
+    if (job.envelope && job.envelope.length) {
+      h += '<canvas class="sp-wave" data-sj="' + esc(job.id) + '" title="Loudness strip with cut markers (green = confident, amber = check)"></canvas>';
+    }
+    h += '<div id="sj_player_' + esc(job.id) + '" style="margin:6px 0"></div>';
+    if (job.mode !== 'separate' && (job.cuts || []).length) {
+      h += '<details open><summary><b>Cuts (' + job.cuts.length + ')</b> <span class="muted small">(green &ge; 0.65, amber &lt; 0.65)</span></summary>' +
+        '<table class="sp-tbl"><thead><tr><th>#</th><th>Time</th><th>Gap</th><th>Confidence</th><th>Alt</th><th>Adjust</th></tr></thead><tbody>' +
+        job.cuts.map(function (c, ci) {
+          var conf = c.confidence !== undefined ? Number(c.confidence) : 1;
+          var cls = conf >= 0.65 ? 'conf-g' : 'conf-a';
+          return '<tr><td>' + (ci + 1) + '</td><td><b>' + fmtSec(c.time) + '</b></td><td>' + (c.gap_len ? c.gap_len + 's' : '-') + '</td>' +
+            '<td><span class="' + cls + '">' + conf.toFixed(2) + '</span></td><td>' + (c.alternative ? fmtSec(c.alternative) : '-') + '</td>' +
+            '<td><div class="sp-nudge">' +
+            (job.recordingId ? '<button class="btn small" data-act="spPlayCut" data-j="' + esc(job.id) + '" data-t="' + c.time + '">&#9654; &plusmn;10s</button>' : '') +
+            '<button class="btn small ghost" data-act="spNudge" data-j="' + esc(job.id) + '" data-ci="' + ci + '" data-d="-5">-5s</button>' +
+            '<button class="btn small ghost" data-act="spNudge" data-j="' + esc(job.id) + '" data-ci="' + ci + '" data-d="-1">-1s</button>' +
+            '<button class="btn small ghost" data-act="spNudge" data-j="' + esc(job.id) + '" data-ci="' + ci + '" data-d="1">+1s</button>' +
+            '<button class="btn small ghost" data-act="spNudge" data-j="' + esc(job.id) + '" data-ci="' + ci + '" data-d="5">+5s</button>' +
+            '<button class="btn small danger" data-act="spDelCut" data-j="' + esc(job.id) + '" data-ci="' + ci + '">&#10005;</button>' +
+            '</div></td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="btns" style="align-items:center"><input id="spAdd_' + esc(job.id) + '" placeholder="MM:SS (e.g. 5:30)" style="width:140px;margin:0"><button class="btn small" data-act="spAddCut" data-j="' + esc(job.id) + '">+ Add cut</button></div></details>';
+    }
+    if ((job.clips || []).length) {
+      h += '<h4 style="margin:10px 0 4px">Resulting clips (' + clipN + ')</h4><table class="sp-tbl"><thead><tr><th>#</th><th>Singer(s) &amp; Bhajan</th><th>Range</th><th>Filename</th><th></th></tr></thead><tbody>' +
+        job.clips.map(function (cl, i) {
+          var flags = (cl.flags || []).slice();
+          var fnOnly = firstNameOnlyParts(cl.singerDisplay || '');
+          if (fnOnly.length && !flags.some(function (f) { return /first name/i.test(f); })) { flags.push('First name only: ' + fnOnly.join(', ')); }
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(cl.singerDisplay || '(no singer)') + '</b><div class="small">' + esc(cl.title || '') + '</div>' +
+            (flags.length ? '<div class="fwarn">' + esc(flags.join(' · ')) + ' (add surname on list so it reaches My bhajans)</div>' : '') + '</td>' +
+            '<td class="small">' + (cl.end ? fmtSec(cl.start) + '–' + fmtSec(cl.end) : (cl.origName ? esc(cl.origName) : '-')) + '</td>' +
+            '<td class="small muted">' + esc(cl.fileName || '') + '</td>' +
+            '<td><div class="sp-nudge">' +
+            (cl.fileId ? '<button class="btn small" data-act="spPlayClip" data-j="' + esc(job.id) + '" data-f="' + esc(cl.fileId) + '">&#9654; Play</button>' : '') +
+            (job.mode === 'separate' ? '<button class="btn small ghost" data-act="spMove" data-j="' + esc(job.id) + '" data-i="' + i + '" data-dir="-1">&#9650;</button><button class="btn small ghost" data-act="spMove" data-j="' + esc(job.id) + '" data-i="' + i + '" data-dir="1">&#9660;</button>' : '') +
+            '</div></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    h += '<div class="btns" style="margin-top:10px;align-items:center">';
+    if (job.recordingId) {
+      h += '<label class="small" style="display:inline-flex;align-items:center;gap:6px;margin:0">N=<input id="spN_' + esc(job.id) + '" type="number" min="1" max="30" value="' + esc(job.n || sungN || 1) + '" style="width:64px;margin:0"></label>' +
+        '<button class="btn small" data-act="spRerun" data-j="' + esc(job.id) + '">Re-run with N</button>';
+      if (dirty) { h += '<button class="btn small primary" data-act="spRecut" data-j="' + esc(job.id) + '">Re-cut with edited cuts</button>'; }
+    }
+    if ((job.status === 'pending' || job.status === 'approved') && clipN) {
+      h += '<button class="btn primary" data-act="spApprove" data-j="' + esc(job.id) + '">' + (job.status === 'approved' ? 'Re-approve &amp; update profiles' : 'Approve &amp; add to profiles') + '</button>';
+    }
+    h += '<button class="btn small danger" data-act="spDiscard" data-j="' + esc(job.id) + '">Discard</button></div></div>';
+    return h;
+  }).join('');
+  jobs.forEach(function (job) {
+    var cv = box.querySelector('canvas[data-sj="' + job.id + '"]');
+    if (cv) { drawSplitWave(cv, job); }
+  });
+}
+
+function renderSplitConfig() {
+  var box = $('splitCfgBox'); if (!box) { return; }
+  if (!S.splitCfg) { box.innerHTML = '<div class="muted small">Open the Recordings tab or deploy v25 to configure auto-split.</div>'; return; }
+  var c = S.splitCfg, st = S.splitStorage || { clipFiles: 0, mb: 0 };
+  var h = '<p class="small muted" style="margin-top:0">Clips are split for free by GitHub Actions (<code>.github/workflows/split-recordings.yml</code>) using ffmpeg with 1.0 s fade-in and 1.5 s fade-out, and stored in the private <b>Bhajan Member Clips</b> Drive folder.</p>';
+  if (S.splitGenSecret) {
+    h += '<div class="ok small"><b>New SPLIT_SECRET generated — copy it into GitHub repo Settings &gt; Secrets &gt; Actions as <code>SPLIT_SECRET</code>:</b><br><code style="word-break:break-all">' + esc(S.splitGenSecret) + '</code></div>';
+  }
+  h += '<div class="small" style="margin:6px 0">Worker secret (<code>SPLIT_SECRET</code>): <b>' + (c.hasSecret ? 'Configured' : 'Not set yet') + '</b> &middot; Instant trigger token (<code>GITHUB_TOKEN</code>, optional): <b>' + (c.hasGithubToken ? 'Configured' : 'Not set (uses scheduled/manual Actions run)') + '</b></div>' +
+    '<div class="small" style="margin:6px 0">Private clip storage: <b>' + st.clipFiles + '</b> files (<b>' + st.mb + ' MB</b>)</div>' +
+    '<div class="btns"><button class="btn small" data-act="spGenSecret">Generate new SPLIT_SECRET</button><button class="btn small danger" data-act="spDelOld">Delete clips older than 2 years</button></div>' +
+    '<label>Optional GitHub fine-grained token (for instant trigger when clicking Auto-split)<input id="spGhTok" type="password" placeholder="github_pat_... (leave blank to keep current)"></label>' +
+    '<div class="btns"><button class="btn small primary" data-act="spSaveCfg">Save GitHub token</button>' + (c.hasGithubToken ? '<button class="btn small ghost" data-act="spClearGh">Remove token</button>' : '') + '</div>';
+  box.innerHTML = h;
+}
+
+function splitUploadSeparate(date, files) {
+  var uploaded = [];
+  function next(idx) {
+    if (idx >= files.length) {
+      recProg('Saving pending clips...', 98);
+      return api('splitPrepareSeparate', { date: date, files: uploaded }).then(function (r) {
+        S.splitJobs = r.jobs || []; renderSplitReview(); recProg('');
+        toast('Separate clips uploaded as pending review. Reorder if needed, then Approve.');
+      });
+    }
+    var f = files[idx];
+    recProg('Uploading clip ' + (idx + 1) + ' of ' + files.length + ' (' + f.name + ')...', Math.round(idx * 95 / files.length));
+    return api('clipUploadSession', { name: f.name, mime: f.type || 'audio/mp4', size: f.size }).then(function (sess) {
+      return fuPut(sess.uploadUrl, { 'Content-Type': f.type || 'audio/mp4', 'Content-Range': 'bytes 0-' + (f.size - 1) + '/' + f.size }, f);
+    }).then(function (r) {
+      if (r.status !== 200 && r.status !== 201) { throw new Error('Drive upload failed (' + r.status + ') for ' + f.name); }
+      var meta = JSON.parse(r.text || '{}');
+      if (!meta.id) { throw new Error('Drive did not return a file id for ' + f.name); }
+      uploaded.push({ fileId: meta.id, origName: f.name });
+      return next(idx + 1);
+    });
+  }
+  return next(0);
+}
+
+Object.assign(A, {
+  keepTyped: function (d) {
+    var it = S.draft && S.draft.items[+d.i]; if (!it) { return; }
+    it.singer = it.typedRaw || it.singer;
+    it.keepTyped = true; it.matchedNote = ''; it.typedRaw = '';
+    saveDraftLocal(); renderBuilder();
+  },
+  clearDups: function () {
+    if (!confirm('Dismiss all logged duplicate account attempts?')) { return; }
+    api('clearDupAttempts', {}, 'Clearing...').then(function (r) {
+      S.mem = { members: r.members || [], most: r.mostStarred || [], dupAttempts: r.dupAttempts || [] };
+      renderMembersTab(); toast('Dismissed.');
+    }).catch(fail);
+  },
+  recMode: function (d) {
+    S.recMode = d.m === 'separate' ? 'separate' : 'single';
+    $('rmSingle').classList.toggle('on', S.recMode === 'single');
+    $('rmSep').classList.toggle('on', S.recMode === 'separate');
+    $('rcSingleBox').hidden = S.recMode !== 'single';
+    $('rcSepBox').hidden = S.recMode !== 'separate';
+    $('rcSave').textContent = S.recMode === 'separate' ? 'Upload separate clips for review' : (S.recEdit ? 'Save changes' : 'Save recording');
+  },
+  splitRefresh: splitLoad,
+  splitStart: function (d) {
+    api('splitQueue', { date: d.date, mode: 'auto' }, 'Queueing auto-split...').then(function (r) {
+      S.splitJobs = r.jobs || []; renderSplitReview();
+      toast(r.dispatched ? 'Auto-split started on GitHub Actions. Press Refresh in ~1 minute.' : 'Auto-split queued. It will run on the next scheduled/manual GitHub Actions run.');
+    }).catch(fail);
+  },
+  spPlayCut: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0];
+    if (!job || !job.recordingId) { return; }
+    var t = Number(d.t) || 0, start = Math.max(0, t - 10), end = t + 10;
+    fetchAdminAudio(job.recordingId).then(function (url) {
+      var box = $('sj_player_' + job.id);
+      box.innerHTML = '<div class="small muted">Playing around cut at <b>' + fmtSec(t) + '</b> (' + fmtSec(start) + ' – ' + fmtSec(end) + '):</div><audio controls style="width:100%"></audio>';
+      var au = box.querySelector('audio'); au.src = url;
+      au.addEventListener('loadedmetadata', function () { au.currentTime = start; au.play().catch(function () {}); }, { once: true });
+      au.addEventListener('timeupdate', function () { if (au.currentTime >= end) { au.pause(); } });
+    }).catch(fail);
+  },
+  spPlayClip: function (d) {
+    fetchAdminAudio(d.f).then(function (url) {
+      var box = $('sj_player_' + d.j);
+      box.innerHTML = '<audio controls autoplay style="width:100%" src="' + url + '"></audio>';
+    }).catch(fail);
+  },
+  spNudge: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    var c = job.cuts[+d.ci]; if (!c) { return; }
+    c.time = Math.max(1, Math.min((job.duration || 3600) - 1, Math.round((Number(c.time) + Number(d.d)) * 100) / 100));
+    c.manual = true; c.confidence = 1;
+    job.cuts.sort(function (a, b) { return a.time - b.time; });
+    S.splitDirty[job.id] = true; renderSplitReview();
+  },
+  spDelCut: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    job.cuts.splice(+d.ci, 1);
+    S.splitDirty[job.id] = true; renderSplitReview();
+  },
+  spAddCut: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    var t = parseMMSS($('spAdd_' + job.id).value);
+    if (!isFinite(t) || t <= 1) { toast('Enter a time like 5:30 or 330.', true); return; }
+    job.cuts.push({ time: Math.round(t * 100) / 100, gap_len: 0, confidence: 1, manual: true });
+    job.cuts.sort(function (a, b) { return a.time - b.time; });
+    S.splitDirty[job.id] = true; renderSplitReview();
+  },
+  spRerun: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    var n = Number($('spN_' + job.id).value) || job.n;
+    api('splitQueue', { date: job.date, mode: 'auto', n: n }, 'Queueing re-run...').then(function (r) {
+      delete S.splitDirty[job.id]; S.splitJobs = r.jobs || []; renderSplitReview();
+      toast(r.dispatched ? 'Re-run started with N=' + n + '.' : 'Re-run queued with N=' + n + '.');
+    }).catch(fail);
+  },
+  spRecut: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    api('splitQueue', { date: job.date, mode: 'cuts', cuts: job.cuts }, 'Queueing re-cut...').then(function (r) {
+      delete S.splitDirty[job.id]; S.splitJobs = r.jobs || []; renderSplitReview();
+      toast(r.dispatched ? 'Re-cut started with your edited cuts.' : 'Re-cut queued with your edited cuts.');
+    }).catch(fail);
+  },
+  spMove: function (d) {
+    var job = (S.splitJobs || []).filter(function (x) { return x.id === d.j; })[0]; if (!job) { return; }
+    var i = +d.i, j = i + (+d.dir);
+    if (j < 0 || j >= job.clips.length) { return; }
+    var ids = job.clips.map(function (c) { return c.fileId; });
+    var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+    api('splitReorder', { jobId: job.id, fileIds: ids }, 'Reordering...').then(function (r) {
+      S.splitJobs = r.jobs || []; renderSplitReview(); toast('Order updated.');
+    }).catch(fail);
+  },
+  spApprove: function (d) {
+    if (!confirm('Approve these clips and make them visible to the matching singers in My bhajans?')) { return; }
+    api('splitApprove', { jobId: d.j }, 'Approving clips...').then(function (r) {
+      delete S.splitDirty[d.j]; S.splitJobs = r.jobs || []; renderSplitReview(); toast('Approved! Clips are now in each member\'s profile.');
+    }).catch(fail);
+  },
+  spDiscard: function (d) {
+    if (!confirm('Discard this split review and move its pending clips to the Drive bin?')) { return; }
+    api('splitDiscard', { jobId: d.j }, 'Discarding...').then(function (r) {
+      S.splitJobs = r.jobs || []; S.splitStorage = r.storage || S.splitStorage; renderSplitReview(); renderSplitConfig(); toast('Discarded.');
+    }).catch(fail);
+  },
+  spGenSecret: function () {
+    api('splitSaveConfig', { generateSecret: true }, 'Generating...').then(function (r) {
+      S.splitCfg = r.config; S.splitGenSecret = r.generatedSecret || ''; renderSplitConfig(); toast('Generated new SPLIT_SECRET.');
+    }).catch(fail);
+  },
+  spSaveCfg: function () {
+    var tok = ($('spGhTok').value || '').trim();
+    if (!tok) { toast('Paste a GitHub token first.', true); return; }
+    api('splitSaveConfig', { githubToken: tok }, 'Saving...').then(function (r) {
+      S.splitCfg = r.config; renderSplitConfig(); toast('GitHub token saved.');
+    }).catch(fail);
+  },
+  spClearGh: function () {
+    api('splitSaveConfig', { clearGithubToken: true }, 'Removing...').then(function (r) {
+      S.splitCfg = r.config; renderSplitConfig(); toast('GitHub token removed.');
+    }).catch(fail);
+  },
+  spDelOld: function () {
+    if (!confirm('Delete approved member clips older than 2 years and move them to the Drive bin?')) { return; }
+    api('splitDeleteOld', { years: 2 }, 'Cleaning up...').then(function (r) {
+      S.splitStorage = r.storage; renderSplitConfig(); toast('Removed ' + (r.deletedFiles || 0) + ' old clip file(s).');
+    }).catch(fail);
+  }
+});
+
 $('rcPick').addEventListener('change', function () { if ($('rcPick').value) { $('rcDate').value = $('rcPick').value; } });
 $('rcDate').addEventListener('input', function () { var v = $('rcDate').value, has = Array.prototype.some.call($('rcPick').options, function (o) { return o.value === v; }); $('rcPick').value = has ? v : ''; });
 
@@ -1582,7 +2042,7 @@ document.addEventListener('input', function (e) {
   var it = S.draft.items[+t.dataset.i]; if (!it) { return; }
   if (f === 'shruthi') { it.shruthi = t.value; it.srcLabel = ''; }
   else if (f === 'notes') { it.notes = t.value; }
-  else if (f === 'singer') { it.singer = t.value; it.singerId = ''; }
+  else if (f === 'singer') { it.singer = t.value; it.singerId = ''; it.keepTyped = false; it.matchedNote = ''; }
   saveDraftLocal();
 });
 document.addEventListener('change', function (e) {
