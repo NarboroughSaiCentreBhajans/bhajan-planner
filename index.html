@@ -17,6 +17,8 @@
   .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
   header { text-align:center; padding: 18px 8px 8px; }
   h1 { margin: 4px 0; font-size: 17px; letter-spacing: .2px; color: var(--saffron-dark); }
+  .quote { font-style:italic; font-size:14px; line-height:1.45; color:#6b4a2b; margin:-2px auto 10px; max-width:520px; padding:0 6px; }
+  .quote .qa { display:block; font-size:13px; margin-top:2px; color:var(--muted); }
   .sub { color: var(--muted); margin: 0 0 10px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(120,80,20,.06); }
   label { display:block; font-weight:600; margin: 14px 0 4px; }
@@ -77,6 +79,13 @@
   .sz { width:auto; margin:0 0 0 6px; padding:6px 12px; font-size:15px; background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); border-radius:8px; }
   .rtitle { border:0; padding:0; margin:8px 0 2px; text-transform:none; letter-spacing:0; font-size:22px; color:var(--saffron-dark); }
   .rmeta { color:var(--muted); font-size:14px; margin-bottom:10px; }
+  .pray { border-top:1px solid var(--line); padding:14px 0 6px; }
+  .pray:first-child { border-top:0; padding-top:4px; }
+  .pray h3 { margin:0 0 6px; font-size:19px; color:var(--saffron-dark); }
+  .pray .lyrics { white-space:pre-wrap; }
+  .pray .mlabel { font-weight:700; font-size:14px; color:var(--muted); margin:10px 0 2px; }
+  .prayimg { display:block; width:100%; max-width:none; height:auto; margin:4px auto; background:#fff; }
+  .prayimgs { margin:4px auto; overflow-x:auto; }
   .lyrics { font-size:22px; line-height:1.35; margin:8px 0; word-wrap:break-word; }
   .lyrics .stz { white-space:pre-wrap; }
   .lyrics .stz + .stz { margin-top:.55em; }
@@ -192,12 +201,14 @@
     <img class="emblem" src="emblem.webp" alt="Sarva Dharma emblem" width="60" height="60" fetchpriority="high" decoding="async">
     <h1>Narborough Road Sai Centre Bhajan Planner</h1>
     <p class="sub" id="intro">Om Sri Sai Ram &#x1F64F; Please choose 3 bhajans for an upcoming Thursday, or read the lyrics.</p>
+    <p class="quote" id="saiQuote">“Those who sing bhajans get what can be called a ‘double promotion’, for they derive joy and distribute joy.”<span class="qa">- Bhagawan Sri Sathya Sai Baba</span></p>
   </header>
 
   <div class="tabs">
     <button type="button" data-v="Submit" class="on">&#9997;&#65039; Submit</button>
     <button type="button" data-v="Lyrics">&#128214; Lyrics &amp; history</button>
     <button type="button" data-v="Week">&#128367;&#65039; This week</button>
+    <button type="button" data-v="Prayers">&#128591; Prayers</button>
     <button type="button" data-v="Recordings">&#127911; Recordings</button>
     <button type="button" data-v="Mine">&#127925; My bhajans</button>
   </div>
@@ -306,6 +317,14 @@
     </div>
   </div>
   <div id="mbToast" role="status"></div>
+
+<div id="viewPrayers" style="display:none">
+    <div class="card">
+      <div class="readbar"><h2 style="margin:0; font-size:19px">Prayers</h2>
+        <span><button type="button" class="sz" id="prDown" aria-label="Smaller text">A-</button><button type="button" class="sz" id="prUp" aria-label="Larger text">A+</button></span></div>
+      <div id="prayList"></div>
+    </div>
+  </div>
 
   <div id="viewRecordings" style="display:none">
     <div class="card">
@@ -931,14 +950,40 @@
   var size = 22;
   function applySize() { Array.prototype.forEach.call(document.querySelectorAll('.lyrics:not(.meaning)'), function (e) { e.style.fontSize = size + 'px'; }); }
   function bumpSize(d) { size = Math.max(16, Math.min(40, size + d)); applySize(); }
-  ['szUp'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(2); }); });
-  ['szDown'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(-2); }); });
+  ['szUp'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(2); prayApplySize(); }); });
+  ['szDown'].forEach(function (id) { $(id).addEventListener('click', function () { bumpSize(-2); prayApplySize(); }); });
 
+  // ----- Prayers tab: the prayers from the weekly slides, in slide order. Public, read-only; no names or keys. -----
+  var PRAYERS = [{"slides": "2", "title": "Gayatri Mantra", "text": "Om x3\nOm Bhuur Bhuvah Suvaha\nTat Savitur Varenyam\nBhargo Devasya Dheemahi\nDhiyo Yo Nah Prachodayaat X3", "meaning": "“Oh Divine Power which illuminates the great Sun and the three worlds of Earth, Air and Heavens, we implore You so that this illumination lead us from darkness to Light.”"}, {"slides": "3", "title": "Sai Gayatri", "text": "Om Saishwaraaya Vidmahe\nSathya Devaaya Dheemahi\nTannah Sarva Prachodayaat", "meaning": "“We know that Sai is the embodiment of the Supreme Divine. We meditate upon this God of Truth. May this almighty Personality guide us on the path of liberation.”"}, {"slides": "4", "title": "Sai Gayatri (Sai Soorya)", "text": "Om Shree Bhaaskaraaya Vidmahe\nSai Devaaya Dheemahi\nTannah Soorya Prachodayaat", "meaning": "“We recognise this self-glowing Entity. We meditate upon this Sai Sun Divinity, Sai Soorya. May this divine Light illuminate us on this path of liberation.”"}, {"slides": "5", "title": "Sai Gayatri (Premaatmanaaya)", "text": "Om Premaatmanaaya Vidmahe\nHiranyagarbhaaya Dheemahi\nTannah Sathya Prachodayaat\nOm shantiḥ shantiḥ shantihi", "meaning": "“We recognise this embodiment of Divine Love, Sathya Sai. We meditate upon this Divine Personality with a Golden mould. May this embodiment of Truth, Sri Sathya Sai, inspire us on the path of liberation.”"}, {"slides": "6", "title": "Islamic Prayer", "text": "Allahu Akbar Allahu Akbar\nAshhadu an la ilaha illa Allah\nAshhadu anna Muhammadan Rasool Allah\nHayya 'ala-s-Salah\nHayya 'ala-l-Falah\nAllahu Akbar Allahu Akbar\nLa ilaha illa Allah", "meaning": "“God is Great. I bear witness that there is no God except the one God. I bear witness that Muhammad is the messenger of God. Hurry to the Prayer. Hurry to Success. God is Great. There is no God except the one God.”"}, {"slides": "7", "title": "The Lord's Prayer", "text": "Our Father, who art in heaven, hallowed be thy name.\nThy Kingdom Come;\nThy will be done, on earth as it is in heaven.\nGive us this day our daily bread.\nAnd forgive us our trespasses, as we forgive those who\ntrespass against us.\nAnd lead us not into temptation; but deliver us from evil.\nFor thine is the Kingdom, the Power, and the Glory,\nForever and Ever.\nAmen", "meaning": ""}, {"slides": "8", "title": "Sikh Prayer", "text": "Aagya Bhai Akal Ki Tabhi Chalayo Panth,\nSab Sikhan Ko Hukam Hai Guru Manyo Granth.\nGuru Granth Ji Manyo Pragat Guran Ki Deh.\nJo Prabhu Ko Milbo Chahe Khoj Shabad Mein Le.", "meaning": "“Under orders of the Immortal Being, the Panth was created. All the Sikhs are enjoined to accept the Granth as their Guru. Consider the Guru Granth as the embodiment of the Gurus. Those who want to meet God, can find Him in its hymns.”"}, {"slides": "9", "title": "Sikh Prayer (Raj Karega Khalsa)", "text": "Raj Karega Khalsa Aqi Rahei Na Koe\nKhwar Hoe Sab Milange Bache Sharan Jo Hoe\nWaheguru Nam Jahaj Hai Chade So Utre Par\nJo Sarda Kar Sevnde Guru Par Utaran Har x 2", "meaning": "“The Khalsa shall rule, and its opponents will be no more. Those separated will unite and all the devotees shall be saved. The name of Waheguru is itself a plane, whoever climbs and travels by it will betaken across the sea, he who with faith, devotion and seva trusts in the Name, the Guru will lead the way and take you through.”"}, {"slides": "10", "title": "Buddhist Prayer (Three Refuges)", "text": "Buddham Sharanam Gacchami\nDhammam Sharanam Gacchami\nSangham Sharanam Gacchami", "meaning": "I take refuge in the Buddha.\nI take refuge in Dhamma (the Truth of who we are).\nI take refuge in Sangha (Holy Society or Noble Beings)."}, {"slides": "11", "title": "Jain Prayer (Namokar Mantra)", "text": "Om Namo Arihantanam Om Namo Siddhanam\nOm Namo Aayarianam Om Namo Uvaijhayanam\nNamo Loe Savva Sahunam Eso Pancha Namukkaro\nSavva Pavappanasano Mangalanam Cha Savvesim\nPadhamam Havai Mangalam", "meaning": "I bow to the Arihants, destroyers of their inner enemies. I bow to the Siddhas, the liberated souls. I bow to the Acharyas, the religious leaders. I bow to the Upadhyays, the religious teachers.\nI bow to all the Sadhus and Sadhvis (spiritual practitioners), those who have renounced the worldly life and follow a path of simplicity. This five-fold bow (mantra) destroys all sins and obstacles, and of all auspicious mantras, is the first and foremost one."}, {"slides": "12", "title": "Ganapati Prārthanā", "text": "", "meaning": "", "imgs": ["prayers/slide-12.webp"]}, {"slides": "13–16", "title": "Śrī Rudram – Namaka Anuvākaha 1", "text": "", "meaning": "", "imgs": ["prayers/slide-13.webp", "prayers/slide-14.webp", "prayers/slide-15.webp", "prayers/slide-16.webp"]}, {"slides": "17", "title": "Kṣhamā Prārthanā", "text": "", "meaning": "", "imgs": ["prayers/slide-17.webp"]}, {"slides": "35", "title": "Om Shanti", "text": "Om Shantiḥ Shantiḥ Shantihi", "meaning": ""}, {"slides": "38", "title": "Asato Ma Sad Gamaya", "text": "Asato Ma Sad Gamaya\nTamaso Ma Jyotir Gamaya\nMrityor Ma Amritam Gamaya\nOm Shantiḥ Shantiḥ Shantihi", "meaning": "From The Unreal, Lead Me To The Real.\nFrom Darkness, Lead Me To The Light.\nFrom Death, Lead Me To Immortality."}, {"slides": "39–41", "title": "Sarvadharma Prarthana", "text": "Om Tat Sat Sri Narayana Tu\nPurushottama Guru Tu\nSiddha Buddha Tu, Skanda Vinayaka\nSavita Pavaka Tu, Savita Pavaka Tu\n\nBrahma Mazda Tu, Yahva Shakthi Tu\nYeshu Pitha Prabhu Tu\nRudra Vishnu Tu, Rama Krishna Tu\nRahim Tao Tu, Rahim Tao Tu\n\nVasudeva Go Vishwa Roopa Tu\nChidananda Hari Tu\nAdvitiya Tu Akala Nirbhaya\nAtma Linga Shiva Tu (x3)", "meaning": "Om Thou art that, Thou art Narayana, God, in the form of man; Thou art the Embodiment of perfection and the perfect master; Thou art enlightened Buddha; Thou art Subramanya and Ganesha, the remover of obstacles; Thou art the Sun-fire;\nBrahma, the Creator; Mazda, the Great One; Thou art Jehovah and the Divine Mother, the creative Energy; O Lord! Thou art the Father of Jesus; Thou art Rudra, the Transformer, and Vishnu, the Preserver; Thou art Rama and Krishna; Thou art Rahim, all kindness, always giving and expanding; Thou art the Tao;\nThou art Vasudeva, the Sustenance of all, omnipotent and omnipresent; Thou art Hari, Destroyer of illusion, the blissful Spirit; Thou art unparalleled, beyond time and fearless of adversities; Thou art Shiva, Creator of the lingam, Symbol of the formless Absolute."}, {"slides": "42–46", "title": "Mangala Aarthi", "text": "Om Jai Jagadeesha Hare\nSwami Sathya Sai Hare\nBhakta Jana Samrakshaka (x2)\nParthi Maheshwara\nOm Jai Jagadeesha Hare\n\nSashi Vadana Shreekaraa Sarva Praana Pate\nSwami Sarva Praana Pate\nAashrita Kalpal Teeka (x2)\nAapadh Baandhavaa\nOm Jai Jagadeesha Hare\n\nMata Pita Guru Daivamu Mari Antayu\nNive Swami Mari Antayu Nive\nNaad Brahma Jagannaatha (x2)\nNaagendra Shayanaa\nOm Jai Jagadeesha Hare\n\nOmkaara Roopa Ojaswi Om Sai Mahadeva\nSathya Sai Mahadeva\nMangala Aarati Anduko (x2)\nMandara Giridhari\nOm Jai Jagadeesha Hare\n\nNarayana Narayana Om\nSathya Narayana Narayana Narayana Om\nNarayana Narayana Om Sathya (x2)\nNarayana Narayana Om\nOm Jai Sad Guru Deva\nOm shantiḥ shantiḥ shantihi", "meaning": "Victory to Lord of Universe, Lord Sathya Sai, Who destroys grief, evil, and miseries of life and Who guards and protects devotees. Victory to Lord of Lords - Lord of Parthi.\nO Graceful and Charming as a full moon! O Auspicious One! O Lord Sai! Thou art the Indweller and life-force of all Beings; the wish-fulfilling divine creeper to those who have surrendered to Thee; and kinsman, protector, and friend in times of distress and calamities. Victory to Lord of Universe.\nO Lord Sai! Thou art Mother, Father, noble Teacher, Supreme Divinity, and everything to us. O Lord Universe! Thou art Primeval Sound and art inclined on coiled serpent.\nO Splendorous One! O Lord of Lords -- Lord Sai! Thy Form is Pranava. We pray Thee to accept the auspicious waving of flame of light (signifying the removal of ignorance). Victory to Thee, O Lord of Universe, Resident of Mandhar mountain - Lord Giridhari.\nChant the name of Lord Sathya Sai Narayana, Whose Form is Pranava. Victory to Noble Teacher and Supreme Lord Sai, Sathya Sai."}, {"slides": "47", "title": "Samastha Lokah Sukhino Bhavantu", "text": "Samastha Lokah Sukhino Bhavantu (x3)\nOm Shantiḥ Shantiḥ Shantihi", "meaning": ""}, {"slides": "49", "title": "Universal Prayers for Peace (Gayatri Mantra, x9 times)", "text": "Gayatri Mantra (x9 times)\nOm Bhuur Bhuvah Suvaha\nTat Savitur Varenyam\nBhargo Devasya Dheemahi\nDhiyo Yo Nah Prachodayaat", "meaning": ""}, {"slides": "57", "title": "Vibhuthi Mantra", "text": "Paramam Pavitram Baba Vibhutim\nParamam Vichitram Leela Vibhutim\nParamartha Ishtartha Moksha Pradhanam\nBaba Vibhutim Idam Ashrayami\nParamam Pavitram …", "meaning": "Sacred Holy and Supreme is Baba's Vibhuthi\nPouring Forth in Sacred Stream, His play of Vibhuthi\nSo Auspicious is its Might, it Grants Liberation\nBaba's Vibhuthi, its Power Protects Me."}];
+  var prayBuilt = false;
+  function prayBuild() {
+    if (prayBuilt) { return; } prayBuilt = true;
+    var box = $('prayList');
+    PRAYERS.forEach(function (p) {
+      var d = el('div', 'pray'); d.appendChild(el('h3', '', p.title));
+      if (p.imgs) {
+        var w = el('div', 'prayimgs');
+        p.imgs.forEach(function (src) { var im = document.createElement('img'); im.className = 'prayimg'; im.src = src; im.alt = p.title; im.loading = 'lazy'; im.decoding = 'async'; w.appendChild(im); });
+        d.appendChild(w);
+      } else { d.appendChild(el('div', 'lyrics', p.text)); }
+      if (p.meaning) { d.appendChild(el('div', 'mlabel', 'Meaning')); d.appendChild(el('div', 'lyrics meaning', p.meaning)); }
+      box.appendChild(d);
+    });
+    prayApplySize();
+  }
+  function prayApplySize() {
+    Array.prototype.forEach.call(document.querySelectorAll('#prayList .lyrics:not(.meaning)'), function (e) { e.style.fontSize = size + 'px'; });
+    Array.prototype.forEach.call(document.querySelectorAll('#prayList .prayimgs'), function (e) { e.style.width = Math.round(size / 22 * 100) + '%'; });
+  }
+  $('prDown').addEventListener('click', function () { bumpSize(-2); prayApplySize(); });
+  $('prUp').addEventListener('click', function () { bumpSize(2); prayApplySize(); });
   function setView(v) {
+    $('viewPrayers').style.display = 'none';
     ['Submit', 'Lyrics', 'Week'].forEach(function (n) { $('view' + n).style.display = (n === v) ? 'block' : 'none'; });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
     if (v === 'Lyrics') { renderLyList(); }
     if (v === 'Week') { loadWeek(); }
+    if (v === 'Prayers') { $('viewPrayers').style.display = 'block'; prayBuild(); }
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
