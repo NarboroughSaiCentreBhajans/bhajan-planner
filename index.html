@@ -197,6 +197,16 @@
   .rtrow .rtitle { flex:1; }
   .rtrow .star { margin-top:2px; }
   #mbToast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2b2118; color:#fff; padding:10px 16px; border-radius:12px; font-size:14px; z-index:50; max-width:90%; text-align:center; display:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  /* reference videos (public YouTube recordings) on the Lyrics reader */
+  #lyRefsWrap { margin-top:20px; border-top:1px solid var(--line); padding-top:12px; }
+  #lyRefsWrap h3 { margin:0 0 8px; font-size:17px; color:var(--saffron-dark); }
+  .refvid { position:relative; width:100%; max-width:480px; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; }
+  .refvid iframe { position:absolute; top:0; left:0; width:100%; height:100%; border:0; }
+  .refnow { font-size:13px; color:var(--muted); margin:5px 0 0; }
+  .refmore { font-size:13px; font-weight:600; margin:9px 0 4px; }
+  .reflinks { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+  .reflinks button { font:inherit; font-size:13.5px; line-height:1.3; text-align:left; color:#1a4fa0; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 9px; cursor:pointer; max-width:100%; }
+  .reflinks button.on { color:var(--saffron-dark); border-color:var(--saffron); background:var(--cream); font-weight:600; }
 </style>
 </head>
 <body>
@@ -275,6 +285,7 @@
         <div class="rmeta" id="lyMeta"></div>
         <div class="lyrics" id="lyText"></div>
         <div id="lyMeaningWrap" style="display:none"><h3>Meaning</h3><div class="lyrics meaning" id="lyMeaning"></div></div>
+        <div id="lyRefsWrap" style="display:none"><h3>Reference videos</h3><div class="refvid" id="lyRefVid"></div><div class="refnow" id="lyRefNow"></div><div id="lyRefMore"></div></div>
       </div>
     </div>
   </div>
@@ -1101,10 +1112,11 @@
     if (r.lyrics && lyStanzas(r.lyrics).length) { fillLyrics($('lyText'), r.lyrics); } else { $('lyText').textContent = 'The lyrics for this bhajan have not been added yet.'; }
     if (r.meaning) { fillLyrics($('lyMeaning'), r.meaning); $('lyMeaningWrap').style.display = 'block'; } else { $('lyMeaningWrap').style.display = 'none'; }
     applySize(); if (!keepPos) { window.scrollTo(0, 0); }
+    if (r.id) { refShow(r.id); }
   }
   function openLyric(id) {
     $('lyListWrap').style.display = 'none'; $('lyReader').style.display = 'block'; lyCur = null; $('lyStar').setAttribute('data-id', id); starRefresh();
-    $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none';
+    $('lyTitle').textContent = 'Loading...'; $('lyMeta').textContent = ''; $('lyText').textContent = ''; $('lyMeaningWrap').style.display = 'none'; refClear();
     var my = ++lyReq, b = libById && libById[id], shown = null;
     // the server's copy is always asked for too (in parallel); it only changes the page if the text really differs, or if the bhajan has since been hidden
     var live = call('publicBhajan', [id]).then(function (r) { return r; }, function (e) { return { err: (e && e.message) || '' }; });
@@ -1114,7 +1126,7 @@
     }).then(function () { return live; }).then(function (r) {
       if (my !== lyReq) { return; }
       if (r.err !== undefined) {
-        if (!shown || r.err === 'Not found.' || r.err === 'Lyrics are switched off.') { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; $('lyText').textContent = ''; $('lyMeta').textContent = ''; $('lyMeaningWrap').style.display = 'none'; }
+        if (!shown || r.err === 'Not found.' || r.err === 'Lyrics are switched off.') { $('lyTitle').textContent = "Sorry, that couldn't be loaded."; $('lyText').textContent = ''; $('lyMeta').textContent = ''; $('lyMeaningWrap').style.display = 'none'; refClear(); }
         return;
       }
       if (shown && shown.lyrics === (r.lyrics || '') && shown.meaning === (r.meaning || '')) { return; }
@@ -1122,7 +1134,51 @@
     });
   }
   $('lyStar').addEventListener('click', function () { starToggle($('lyStar').getAttribute('data-id')); });
-  $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
+
+  // ----- Reference videos: public YouTube recordings of a bhajan (data/refs.json, keyed by library id: [[videoId, short title], ...], best first).
+  // Shown under the lyrics when a bhajan with videos is opened. The first video is embedded (youtube-nocookie, lazy) only once the bhajan is opened;
+  // the others are small buttons with their titles that switch the embed. -----
+  var REFS_URL = 'data/refs.json', refsData = null, refsLoading = false, refCur = '', refSel = 0;
+  function loadRefs(cb) {
+    if (refsData) { cb(); return; }
+    if (refsLoading) { setTimeout(function () { loadRefs(cb); }, 150); return; }
+    refsLoading = true;
+    fetch(REFS_URL).then(function (res) { if (!res.ok) { throw new Error('missing'); } return res.json(); }).then(function (j) { refsData = j || {}; refsLoading = false; cb(); }, function () { refsData = {}; refsLoading = false; cb(); });
+  }
+  function refClear() {
+    refCur = ''; refSel = 0;
+    $('lyRefVid').textContent = ''; $('lyRefNow').textContent = ''; $('lyRefMore').textContent = ''; $('lyRefsWrap').style.display = 'none';
+  }
+  function refPlay(list, i) {
+    refSel = i;
+    var f = el('iframe'); f.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(list[i][0]) + '?rel=0');
+    f.setAttribute('loading', 'lazy'); f.setAttribute('title', 'Reference video: ' + list[i][1]); f.setAttribute('allowfullscreen', '');
+    f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen'); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    $('lyRefVid').textContent = ''; $('lyRefVid').appendChild(f);
+    $('lyRefNow').textContent = list[i][1];
+    var more = $('lyRefMore'); more.textContent = '';
+    if (list.length > 1) {
+      more.appendChild(el('div', 'refmore', 'Other versions:'));
+      var box = el('div', 'reflinks');
+      list.forEach(function (v, j) {
+        var b = el('button', j === i ? 'on' : '', v[1]); b.type = 'button'; b.setAttribute('aria-pressed', j === i ? 'true' : 'false');
+        b.addEventListener('click', function () { if (j !== refSel) { refPlay(list, j); } });
+        box.appendChild(b);
+      });
+      more.appendChild(box);
+    }
+  }
+  function refShow(id) {
+    if (refCur === id) { return; }
+    refClear();
+    loadRefs(function () {
+      if (!lyCur || lyCur.id !== id || $('lyReader').style.display === 'none') { return; }
+      var list = (refsData[id] || []).filter(function (v) { return v && /^[A-Za-z0-9_-]{11}$/.test(v[0]); });
+      if (!list.length || refCur === id) { return; }
+      refCur = id; $('lyRefsWrap').style.display = 'block'; refPlay(list, 0);
+    });
+  }
+  $('lyBack').addEventListener('click', function () { $('lyReader').style.display = 'none'; refClear(); $('lyListWrap').style.display = 'block'; window.scrollTo(0, 0); });
 
   // ----- My bhajans: a singer signs in with first name + surname + a 4-digit PIN and sees only their own rows from the coordinator's weekly lists, plus their private
   // "To practise" stars (the star on every bhajan in Lyrics & history). Server action: member (login / setpin / token / logout / starList / starSet). Nothing about anyone
