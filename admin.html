@@ -370,10 +370,10 @@ function readOther(id) { return Array.prototype.map.call($(id).querySelectorAll(
 function pitchBlock(idp, name, bhajanId, memberKey) {
   var s = findSinger(name), k = s && bhajanId ? S.sk[s.id + '|' + bhajanId] : null;
   var mk = normPitch(memberKey || '', false);
-  var pre = mk || (k && k.shruthi ? k.shruthi : (s ? s.defaultShruthi : ''));   // the member's own key comes first; the admin can still change it
+  var pre = mk || (k && k.shruthi ? k.shruthi : '');   // member's own key, then the key this singer last used for this same bhajan, else blank; the admin can still change it
   return '<div class="recbox" style="background:#eef6ee"><b>Singer\'s pitch</b> <span class="muted small">Listen to the recording, then choose the key ' + esc(name) + ' sang in. It is remembered for this singer and bhajan, and pre-filled when you pick them in a list.</span>' +
     '<div class="row2">' + pitchSelLabel('Pitch', idp + '_pitch', pre) + voiceSelLabel(idp + '_voice', s ? s.gender : '') + '</div>' +
-    '<div class="small muted">' + (s ? 'Known singer' + (s.defaultShruthi ? ' - usual key ' + esc(s.defaultShruthi) : '') + (k && k.shruthi ? ' - last key for this bhajan ' + esc(k.shruthi) : '') : 'New singer - will be created when you approve.') + '</div></div>';
+    '<div class="small muted">' + (s ? 'Known singer' + (k && k.shruthi ? ' - last key for this bhajan ' + esc(k.shruthi) : '') : 'New singer - will be created when you approve.') + '</div></div>';
 }
 
 // ---------- server calls ----------
@@ -660,14 +660,11 @@ function openBhajan(b, ctx) {
 
 // ---------- KEYS / DRAFT ----------
 function findSinger(name) { return name ? S.singerBy[norm(name)] || null : null; }
-// Order: (a) the key this singer last sang this bhajan in, (b) the bhajan's reference pitch for their voice, (c) the singer's usual key
+// Pre-fill: only the key this singer last used for this same bhajan; otherwise blank. (The singer's usual key is not used: a key belongs to one bhajan.)
 function pickKey(singer, b) {
   if (!singer || !b) { return { value: '', label: '' }; }
   var k = S.sk[singer.id + '|' + b.id];
   if (k && k.shruthi) { return { value: k.shruthi, label: singer.name + ' last sang it in ' + k.shruthi + (k.lastSung ? ' (' + shortD(k.lastSung) + ')' : '') }; }
-  var ref = singer.gender === 'Gents' ? b.refGents : (singer.gender === 'Ladies' ? b.refLadies : '');
-  if (ref) { return { value: ref, label: 'reference pitch for ' + singer.gender.toLowerCase() + ' (' + ref + ')' }; }
-  if (singer.defaultShruthi) { return { value: singer.defaultShruthi, label: singer.name + "'s usual key" + (singer.gender ? '' : ' (no gents/ladies set, so reference pitch not applied)') }; }
   return { value: '', label: '' };
 }
 // The centre meets on Thursdays: a new list defaults to the bhajan Thursday (today if it is Thursday, otherwise the next one; London time).
@@ -723,7 +720,6 @@ function hintsHtml(it, i) {
   if (k && k.shruthi) { chips.push(['Last sang: ' + k.shruthi + (k.lastSung ? ' (' + shortD(k.lastSung) + ')' : ''), k.shruthi]); }
   if (b && b.refGents) { chips.push(['Ref gents: ' + b.refGents, b.refGents]); }
   if (b && b.refLadies) { chips.push(['Ref ladies: ' + b.refLadies, b.refLadies]); }
-  if (s && s.defaultShruthi) { chips.push(['Usual: ' + s.defaultShruthi, s.defaultShruthi]); }
   return '<div class="chips">' + chips.map(function (c) {
     return '<button type="button" class="chip" data-act="useKey" data-i="' + i + '" data-v="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
   }).join('') + '</div>' + (it.srcLabel ? '<div class="src">Auto-filled from: ' + esc(it.srcLabel) + '</div>' : '');
@@ -956,7 +952,7 @@ function renderSingers() {
   $('singerList').innerHTML = arr.map(function (s) {
     return '<div class="card"><div class="bar"><div><b>' + esc(s.name) + '</b> ' + (s.gender ? '<span class="badge">' + esc(s.gender) + '</span> ' : '') + (s.isNew ? '<span class="badge n">New - please review</span>' : '') + '</div>' +
       '<button class="btn small" data-act="editSinger" data-id="' + esc(s.id) + '">Open</button></div>' +
-      '<div class="small">Usual key: <b>' + esc(s.defaultShruthi || '-') + '</b>' + (s.otherKeys ? ' · Also: ' + esc(s.otherKeys) : '') + ' · <span class="muted">' + (counts[s.id] || 0) + ' bhajans with a remembered key</span></div></div>';
+      '<div class="small">' + (s.otherKeys ? 'Other keys: ' + esc(s.otherKeys) + ' · ' : '') + '<span class="muted">' + (counts[s.id] || 0) + ' bhajans with a remembered key</span></div></div>';
   }).join('');
 }
 function openSinger(id) {
@@ -966,8 +962,8 @@ function openSinger(id) {
   var h = '<h2>' + (id ? esc(s.name) : 'Add singer') + '</h2>' +
     (s.isNew ? '<div class="warn small">Added automatically from a submission or a list. Check the details, then press Save to mark it as reviewed.</div>' : '') +
     inp('Name *', 'sf_name', s.name) +
-    '<div class="row2"><label>Voice<select id="sf_gender">' + [['', 'Not set'], ['Gents', 'Gents'], ['Ladies', 'Ladies']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === s.gender ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-    pitchSelLabel('Usual (default) shruthi', 'sf_def', s.defaultShruthi) + '</div>' +
+    '<label>Voice<select id="sf_gender">' + [['', 'Not set'], ['Gents', 'Gents'], ['Ladies', 'Ladies']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === s.gender ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<input type="hidden" id="sf_def" value="' + esc(s.defaultShruthi || '') + '">' +
     '<label>Other keys they sing in (tick any)</label>' + otherKeysHtml('sf_other', s.otherKeys) +
     '<div class="row2">' + inp('Phone (optional)', 'sf_phone', s.phone) + inp('Notes (optional)', 'sf_notes', s.notes) + '</div>' +
     '<div class="btns"><button class="btn primary" data-act="doSaveSinger">Save</button>' + (id ? '<button class="btn danger" data-act="doDeleteSinger">Delete singer</button>' : '') + '<button class="btn ghost" data-act="closeModal">Close</button></div>';
