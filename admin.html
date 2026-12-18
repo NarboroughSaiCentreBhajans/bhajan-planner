@@ -1117,7 +1117,7 @@ function renderMembersTab() {
     var n = m.stars.length;
     return '<details class="mem" data-key="' + esc(m.key) + '"' + (S.memOpen[m.key] || (q && n) ? ' open' : '') + '><summary><div><b>' + esc(m.name || '(no name)') + '</b><div class="muted small">Signed up ' + esc(m.created || '') + (m.last ? ' &middot; last signed in ' + esc(m.last) : '') + (m.devices ? ' &middot; ' + m.devices + ' remembered phone' + (m.devices > 1 ? 's' : '') : '') + '</div></div><span class="memcount">' + n + (n === 1 ? ' star' : ' stars') + '</span></summary>' +
       '<div class="memstars">' + (n ? m.stars.map(function (x) { return '<div class="memrow"><b>&#9733; ' + esc(x.t || '(unknown bhajan)') + '</b>' + memBits(x, true) + '</div>'; }).join('') : '<div class="muted small" style="padding:6px 0">No starred bhajans yet.</div>') +
-      '<div class="btns" style="margin-top:6px"><button class="btn small danger" data-act="mbReset" data-key="' + esc(m.key) + '">Reset PIN</button></div></div></details>';
+      '<div class="btns" style="margin-top:6px"><button class="btn small danger" data-act="mbReset" data-key="' + esc(m.key) + '">Reset PIN</button><button class="btn small danger" data-act="mbDelete" data-key="' + esc(m.key) + '">Delete member</button></div></div></details>';
   }).join('');
 }
 $('memSearch').addEventListener('input', renderMembersTab);
@@ -1512,6 +1512,13 @@ window.addEventListener('beforeunload', function (e) { if (S.recBusy) { e.preven
 Object.assign(A, {
   memRefresh: function () { S.mem = null; renderMembersTab(); memLoad(); },
   memView: function (d) { S.memView = d.m; renderMembersTab(); },
+  mbDelete: function (d) {
+    var m = ((S.mem && S.mem.members) || S.members || []).filter(function (x) { return x.key === d.key; })[0];
+    var nm = m && m.name ? m.name : 'this member';
+    if (!confirm("Delete " + nm + "'s My bhajans account? Their starred list will be removed. Bhajans they've submitted and sung stay in the history.")) { return; }
+    api('memberDelete', { key: d.key }, 'Deleting...').then(function () { S.mem = null; memLoad(); if (S.members) { mbLoad(); } toast(nm + "'s account was deleted."); })
+      .catch(function (e) { fail(/Unknown action/.test(e.message || '') ? new Error('The server has not been updated for deleting members yet.') : e); });
+  },
   mbReset: function (d) {
     var m = ((S.mem && S.mem.members) || S.members || []).filter(function (x) { return x.key === d.key; })[0];
     if (!confirm('Reset the PIN for ' + (m ? m.name : 'this singer') + '? They will choose a new one next time they open My bhajans.')) { return; }

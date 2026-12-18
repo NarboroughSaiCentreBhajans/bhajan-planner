@@ -365,6 +365,29 @@
     });
   }
   function thursdayNice() { return dateOptions()[0].label; }
+  // ----- "This week" changes over at 22:00 London time on the Thursday: from then it is for the next Thursday (and says "not shared yet" until that list is made visible).
+  // Always worked out in Europe/London, never from the phone's own time zone. The Submit form's Thursday dropdown is separate and still changes on Friday. -----
+  function londonNow() {
+    try {
+      var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      if (p.year && p.month && p.day && p.hour) { return { y: +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute }; }
+    } catch (e) { /* fall through */ }
+    var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), mi: n.getMinutes() };
+  }
+  function weekThursdayMs() {
+    var n = londonNow(), DAY = 86400000, t0 = Date.UTC(n.y, n.m - 1, n.d), dow = new Date(t0).getUTCDay();
+    var thu = t0 + ((4 - dow + 7) % 7) * DAY;
+    if (dow === 4 && n.h >= 22) { thu += 7 * DAY; }
+    return thu;
+  }
+  function weekThursdayKey() { var d = new Date(weekThursdayMs()); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+  function weekThursdayNice() { var d = new Date(weekThursdayMs()); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function weekForNow(r) {   // a saved or cached answer for another Thursday is never shown: after 22:00 on Thursday last week's list disappears
+    if (!r || typeof r !== 'object') { return r; }
+    var k = weekThursdayKey();
+    if (r.shared && r.date && r.date !== k) { return { ok: true, shared: false, items: [] }; }
+    return r;
+  }
   function chosenLabel() { var s = $('thursday'), o = s.options[s.selectedIndex]; return o ? o.textContent : thursdayNice(); }
   function applyThursday() {
     var opts = dateOptions(), sel = $('thursday'), cur = sel.value;
@@ -1299,9 +1322,10 @@
     });
   }
 
-  function weekRender(r) {
-    var key = JSON.stringify(r); if (key === weekShown) { return; } weekShown = key;
-    if (r.off || !r.shared) { $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', 'The bhajans for ' + thursdayNice() + " haven't been shared yet. Please check back soon."); return; }
+  function weekRender(r0) {
+    var r = weekForNow(r0) || {};
+    var key = JSON.stringify(r) + '|' + weekThursdayKey(); if (key === weekShown) { return; } weekShown = key;
+    if (r.off || !r.shared) { $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; emptyMsg($('weekMsg'), '\uD83D\uDD6F\uFE0F', 'The bhajans for ' + weekThursdayNice() + " haven't been shared yet. Please check back soon."); return; }
     $('weekMsg').style.display = 'none'; $('weekBody').style.display = 'block';
     $('weekTitle').textContent = r.name || "This week's bhajans";
     $('weekDate').textContent = r.niceDate || '';
@@ -1326,6 +1350,7 @@
     tb.appendChild(tbody); box.appendChild(tb);
   }
   function loadWeek() {
+    weekArmTimer();
     var have = weekSt.r || (lsGet(WEEK_KEY) || {}).r;
     if (have) { weekRender(have); } else { $('weekBody').style.display = 'none'; $('weekMsg').style.display = 'block'; $('weekMsg').textContent = 'Loading...'; }
     if (weekSt.r && Date.now() - weekSt.at < 60000) { return; }
@@ -1393,7 +1418,24 @@
 
   $('thursday').addEventListener('change', applyThursday);
   applyThursday();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); } });   // a page left open over Friday rolls to the next Thursday
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { applyThursday(); weekRecheck(); } });   // a page left open over Friday rolls to the next Thursday
+  // A page left open past 22:00 on Thursday (or brought back later) re-checks "This week" straight away, so last Thursday's list never stays on screen.
+  var weekTimer = null, weekSeen = '';
+  function weekRecheck() {
+    weekArmTimer();
+    var k = weekThursdayKey();
+    if (weekSeen && k !== weekSeen) { weekShown = ''; weekSt.at = 0; if (weekSt.r) { weekRender(weekSt.r); } loadWeek(); }
+    weekSeen = k;
+  }
+  function weekArmTimer() {
+    if (weekTimer) { clearTimeout(weekTimer); weekTimer = null; }
+    var n = londonNow(), wait;
+    if (new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay() === 4 && n.h < 22) { wait = ((22 - n.h) * 60 - n.mi) * 60000 + 5000; }
+    else { wait = 10 * 60000; }
+    weekTimer = setTimeout(weekRecheck, Math.max(15000, Math.min(wait, 10 * 60000)));
+  }
+  weekSeen = weekThursdayKey(); weekArmTimer();
+  window.addEventListener('pageshow', function () { weekRecheck(); });
   loadMe();
   resetSlots();
   // the library comes from this phone's saved copy or library.json; it is read straight after the first paint (or the moment the search box is used), and the form never waits for it
