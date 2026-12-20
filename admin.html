@@ -803,7 +803,18 @@ function addToDraft(id) {
   S.draft.items.push({ bhajanId: id, title: b.title, singerId: '', singer: '', shruthi: '', notes: '', srcLabel: '' });
   saveDraftLocal(); renderBuilder(); toast('Added: ' + b.title);
 }
-// The key a member chose on the Submit form for this bhajan (pending submissions only), or ''.
+// The key a member chose on the Submit form for this bhajan (pending or approved submissions), or ''.
+// Once approved, the submission's own shruthi becomes the pitch set at approval, so the member's key is read from memberKey.
+// Submissions approved before v29 did not keep it; then the pitch set at approval is used only if it is that person's
+// remembered key for this same bhajan (the approval pitch is saved there), otherwise ''.
+function approvedMemberKey(x) {
+  var mk = normPitch(x.memberKey || '', false);
+  if (mk || !x || x.memberKey) { return mk; }
+  var ap = normPitch(x.approvalPitch || '', false);
+  if (!ap) { return ''; }
+  var s = findSinger(x.name), b = approvedBhajan(x), k = s && b ? S.sk[s.id + '|' + b.id] : null;
+  return (k && normPitch(k.shruthi, false) === ap) ? ap : '';
+}
 function memberKeyFor(singerName, bhajanId) {
   if (!singerName || !bhajanId || !S.data) { return ''; }
   var sn = norm(singerName), out = '';
@@ -811,6 +822,12 @@ function memberKeyFor(singerName, bhajanId) {
     if (out || x.status !== 'Pending' || !x.shruthi || norm(x.name) !== sn) { return; }
     if (x.linkedBhajanId === bhajanId) { out = normPitch(x.shruthi, false); }
   });
+  if (!out) {
+    (S.data.approvedSubmissions || []).forEach(function (x) {
+      if (out || norm(x.name) !== sn) { return; }
+      if ((x.bhajanId || x.linkedBhajanId) === bhajanId) { out = approvedMemberKey(x); }
+    });
+  }
   return out;
 }
 function hintsHtml(it, i) {
@@ -853,12 +870,79 @@ function renderDateSubs() {
     by[k].items.push(x); n++;
   });
   if (!date) { box.innerHTML = ''; return; }
-  if (!n) { box.innerHTML = '<span class="muted">No member submissions are waiting for <b>' + esc(fmtThu(date)) + '</b>.</span>'; return; }
-  box.innerHTML = '<div class="recbox"><b>Waiting for ' + esc(fmtThu(date)) + '</b> <span class="muted">(' + n + ' bhajan' + (n === 1 ? '' : 's') + ' from ' + order.length + ' member' + (order.length === 1 ? '' : 's') + ')</span>' +
+  var appr = approvedForHtml(date);
+  if (!n) { box.innerHTML = '<span class="muted">No member submissions are waiting for <b>' + esc(fmtThu(date)) + '</b>.</span>' + appr; return; }
+  box.innerHTML = '<div class="recbox"><b>Waiting for ' + esc(fmtThu(date)) + '</b> <span class="muted">(' + n + ' bhajan' + (n === 1 ? '' : 's') + ' from ' + order.length + ' member' + (order.length === 1 ? '' : 's') + ' - still need approval in the inbox)</span>' +
     order.map(function (k) {
       var its = by[k].items.slice().sort(function (a, b) { return (a.choice || 0) - (b.choice || 0); });
       return '<div class="small"><b>' + esc(by[k].name) + '</b>: ' + its.map(function (x) { return (x.choice ? x.choice + '. ' : '') + esc(x.title); }).join(' &middot; ') + '</div>';
-    }).join('') + '<div style="margin-top:6px"><button class="btn small" data-act="tab" data-t="inbox">Open the inbox to review them</button></div></div>';
+    }).join('') + '<div style="margin-top:6px"><button class="btn small" data-act="tab" data-t="inbox">Open the inbox to review them</button></div></div>' + appr;
+}
+// ---------- Approved member submissions for the draft's Thursday (Build list) ----------
+// The library bhajan of an approved submission, or null if it is no longer in the library.
+function approvedBhajan(x) {
+  var id = x.bhajanId || x.linkedBhajanId || '';
+  if (id && S.bh[id]) { return S.bh[id]; }
+  if (x.linkedBhajanId && S.bh[x.linkedBhajanId]) { return S.bh[x.linkedBhajanId]; }
+  return (!id && x.title) ? findDup(x.title) : null;
+}
+// True when the draft already has this bhajan sung by this member (alone or in a duet).
+function approvedInDraft(b, name) {
+  if (!b || !S.draft) { return false; }
+  var sn = norm(name), rn = norm(fuzzyResolveSinger(String(name || '')).text);
+  return S.draft.items.some(function (it) {
+    if (it.bhajanId !== b.id) { return false; }
+    if (rn && norm(it.singer) === rn) { return true; }
+    if (norm(it.singer) === sn) { return true; }
+    return nameParts(it.singer).some(function (p) { return !p.sep && norm(p.text) === sn; });
+  });
+}
+function approvedGroups(date) {
+  var by = {}, order = [];
+  ((S.data && S.data.approvedSubmissions) || []).forEach(function (x) {
+    if (!date || x.week !== date || (x.status && x.status !== 'Approved')) { return; }
+    var k = norm(x.name); if (!k) { return; }
+    if (!by[k]) { by[k] = { name: x.name, items: [], seen: {} }; order.push(k); }
+    var b = approvedBhajan(x), dk = b ? 'id:' + b.id : 't:' + norm(x.title);
+    if (by[k].seen[dk]) {   // same member sent the same bhajan twice: show it once (keep a member key if either one has it)
+      var prev = by[k].seen[dk];
+      if (!approvedMemberKey(prev) && approvedMemberKey(x)) { prev.memberKey = x.memberKey; prev.approvalPitch = x.approvalPitch; }
+      return;
+    }
+    var c = {}; Object.keys(x).forEach(function (f) { c[f] = x[f]; });
+    by[k].seen[dk] = c; by[k].items.push(c);
+  });
+  order.forEach(function (k) { by[k].items.sort(function (a, b) { return (a.choice || 0) - (b.choice || 0); }); });
+  return order.map(function (k) { return by[k]; });
+}
+function approvedForHtml(date) {
+  if (!S.data || !Array.isArray(S.data.approvedSubmissions)) { return ''; }   // older server: no approved list yet
+  var groups = approvedGroups(date), n = 0;
+  groups.forEach(function (g) { n += g.items.length; });
+  if (!n) { return '<div class="muted" style="margin-top:6px">No approved member bhajans for <b>' + esc(fmtThu(date)) + '</b> yet.</div>'; }
+  return '<div class="recbox" style="background:#eef6ee"><b>Approved for ' + esc(fmtThu(date)) + '</b> <span class="muted">(' + n + ' bhajan' + (n === 1 ? '' : 's') + ' from ' + groups.length + ' member' + (groups.length === 1 ? '' : 's') + ')</span>' +
+    groups.map(function (g) {
+      return '<div style="margin-top:6px"><b>' + esc(g.name) + '</b>' + g.items.map(function (x) {
+        var b = approvedBhajan(x), title = b ? b.title : (x.title || '(untitled)'), mk = approvedMemberKey(x);
+        var right;
+        if (!b) { right = '<span class="badge a">Not in the library</span>'; }
+        else if (approvedInDraft(b, g.name)) { right = '<span class="badge g">Added</span>'; }
+        else { right = '<button class="btn small primary" data-act="addApproved" data-id="' + esc(x.id) + '">Add</button>'; }
+        return '<div class="pick"><div class="grow">' + esc(title) + (mk ? ' <span class="muted small">(member\'s key: ' + esc(mk) + ')</span>' : '') + '</div>' + right + '</div>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+}
+function addApprovedToDraft(id) {
+  var x = ((S.data && S.data.approvedSubmissions) || []).filter(function (y) { return y.id === id; })[0];
+  if (!x || !S.draft) { return; }
+  var b = approvedBhajan(x);
+  if (!b) { toast('This bhajan is not in the library.', true); return; }
+  if (approvedInDraft(b, x.name)) { renderDateSubs(); return; }
+  var it = { bhajanId: b.id, title: b.title, singerId: '', singer: String(x.name || '').trim(), shruthi: '', notes: '', srcLabel: '' };
+  S.draft.items.push(it);
+  var i = S.draft.items.length - 1;
+  onSingerChange(i, approvedMemberKey(x));   // full name (fuzzy-matched), then the pitch by the usual rules
+  toast('Added: ' + b.title + ' - ' + (S.draft.items[i] ? S.draft.items[i].singer : x.name));
 }
 function renderBuilder() {
   var d = S.draft; if (!d) { return; }
@@ -1339,6 +1423,7 @@ var A = {
   moreLib: function () { S.libLimit += 60; renderLibrary(); },
 
   addToDraft: function (d) { addToDraft(d.id); },
+  addApproved: function (d) { addApprovedToDraft(d.id); },
   newDraft: function () {
     if (S.draft.items.length && !confirm('Clear the current list and start a new one? (Saved lists are not affected.)')) { return; }
     S.draft = newDraft(); saveDraftLocal(); $('saveResult').innerHTML = ''; renderBuilder();
@@ -1443,7 +1528,7 @@ function finishApprove(mode) {
   var p = S.pendingApprove; if (!p) { return; }
   api('approveSubmission', { id: p.id, bhajan: p.bhajan, mode: mode, attachRecording: p.attachRecording, recordingBy: p.recordingBy, pitch: p.pitch, voice: p.voice }, 'Approving...').then(function (res) { apply(res); closeModal(); toast('Approved.'); }).catch(fail);
 }
-function onSingerChange(i) {
+function onSingerChange(i, mkOwn) {
   var it = S.draft.items[i]; if (!it) { return; }
   var raw = String(it.singer || '').trim();
   if (raw && !it.keepTyped) {
@@ -1462,11 +1547,12 @@ function onSingerChange(i) {
   it.singerId = s ? s.id : '';
   if (s) {
     it.singer = s.name;
-    var mk = memberKeyFor(s.name, it.bhajanId);
+    var mk = mkOwn || memberKeyFor(s.name, it.bhajanId);
     if (it.shruthi && !it.srcLabel) { /* the admin already set this pitch: keep it */ }
     else if (mk) { it.shruthi = mk; it.srcLabel = "Member's key: " + mk; }
     else { var pk = pickKey(s, S.bh[it.bhajanId]); it.shruthi = pk.value; it.srcLabel = pk.label; }
-  } else { it.srcLabel = ''; }
+  } else if (mkOwn && !(it.shruthi && !it.srcLabel)) { it.shruthi = mkOwn; it.srcLabel = "Member's key: " + mkOwn; }
+  else { it.srcLabel = ''; }
   saveDraftLocal(); setTimeout(renderBuilder, 0);
 }
 
