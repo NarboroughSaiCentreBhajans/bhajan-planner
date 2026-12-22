@@ -49,6 +49,9 @@
   .num { background:var(--saffron); color:#fff; border-radius:50%; width:26px; height:26px; flex:0 0 26px; text-align:center; line-height:26px; font-weight:700; font-size:13px; }
   .grow { flex:1; min-width:0; } .ititle { font-weight:700; }
   .mv { display:flex; gap:4px; }
+  .moveto { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:6px 0 8px; font-size:13px; color:var(--muted); }
+  .moveto select { width:auto; min-width:64px; padding:4px 6px; font:inherit; font-size:14px; }
+  .gbadge { background:#fff0d6; color:#8a5a00; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
   .chip { border:1px solid #d8c5ab; background:#fff; border-radius:14px; padding:3px 10px; font:inherit; font-size:13px; cursor:pointer; }
   .src { font-size:12px; color:var(--green); margin-top:3px; }
@@ -798,10 +801,51 @@ function draftFromList(l) {
     items: l.items.filter(function (it) { return it.role !== 'swami'; }).map(function (it) { return { bhajanId: it.bhajanId, title: it.title, singerId: it.singerId, singer: it.singer, shruthi: normPitch(it.shruthi, false), notes: it.notes, srcLabel: '' }; }) };
   saveDraftLocal();
 }
+// ---------- Ganesh bhajans first (v30) ----------
+// A bhajan counts as a Ganesh bhajan when its library deity includes "Ganesha", or when its title names Ganesha
+// (Ganesh, Ganapathi, Vinayaka, Gajanana, Gajavadana, Lambodara, Vighneshwara, Gananatha, Ekadanta, Mooshika, Vakratunda,
+// Matanga..., Kari Mukha, and the Spanish "Tiene cabeza de elefante" / "Me Entrego A Ti"). Checked on all 3,491 library bhajans.
+var GANESH_TITLE_RE = /ganesh|ganapath|ganapati|ganadhi|vinayaka|gajan|gajavad|gajendra vad|gaja ?muk|lambod|ekadant|eka danth|gananath|gana nath|gananayak|gana nayak|ganaray|gana ray|mooshik|mushik|vakratund|vighnesh|matanga|kari ?mukh|cabeza de elefante|^\s*me entrego a ti\s*$/i;
+function isGaneshBhajan(b, title) {
+  if (b && String(b.deity || '').split(',').some(function (p) { return p.trim().toLowerCase() === 'ganesha'; })) { return true; }
+  return GANESH_TITLE_RE.test(String((b && b.title) || title || ''));
+}
+function isGaneshItem(it) { return !!it && isGaneshBhajan(it.bhajanId ? S.bh[it.bhajanId] : null, it.title); }
+function ganeshCount(items) { var n = 0; (items || []).forEach(function (it) { if (isGaneshItem(it)) { n++; } }); return n; }
+// Ganesh bhajans always come first, keeping their order among themselves; the other bhajans keep their order after them.
+// Returns true when the order had to change.
+function enforceGaneshFirst(d) {
+  d = d || S.draft; if (!d || !Array.isArray(d.items) || d.items.length < 2) { return false; }
+  var g = [], o = [];
+  d.items.forEach(function (it) { (isGaneshItem(it) ? g : o).push(it); });
+  if (!g.length || !o.length) { return false; }
+  var next = g.concat(o), changed = next.some(function (it, i) { return it !== d.items[i]; });
+  if (changed) { d.items = next; }
+  return changed;
+}
+// Adds a bhajan to the draft: a Ganesh bhajan goes straight after the other Ganesh bhajans at the top, any other goes at the end.
+// Returns the new item's index.
+function pushDraftItem(it) {
+  var a = S.draft.items;
+  if (isGaneshItem(it)) { var k = 0; while (k < a.length && isGaneshItem(a[k])) { k++; } a.splice(k, 0, it); }
+  else { a.push(it); }
+  enforceGaneshFirst();
+  return a.indexOf(it);
+}
+// Moves the bhajan at index i to position to (0-based). Ganesh bhajans always stay at the top.
+function moveDraftItem(i, to) {
+  var a = S.draft.items; if (!a[i] || isNaN(to)) { return; }
+  to = Math.max(0, Math.min(a.length - 1, to));
+  if (to !== i) { var it = a.splice(i, 1)[0]; a.splice(to, 0, it); }
+  var fixed = enforceGaneshFirst();
+  saveDraftLocal(); renderBuilder();
+  if (fixed) { toast('Ganesh bhajans always stay first, so the list was put back with the Ganesh bhajan' + (ganeshCount(a) === 1 ? '' : 's') + ' at the top.'); }
+}
 function addToDraft(id) {
   var b = S.bh[id]; if (!b) { return; }
-  S.draft.items.push({ bhajanId: id, title: b.title, singerId: '', singer: '', shruthi: '', notes: '', srcLabel: '' });
-  saveDraftLocal(); renderBuilder(); toast('Added: ' + b.title);
+  var it = { bhajanId: id, title: b.title, singerId: '', singer: '', shruthi: '', notes: '', srcLabel: '' };
+  var at = pushDraftItem(it);
+  saveDraftLocal(); renderBuilder(); toast('Added: ' + b.title + (isGaneshItem(it) ? ' (Ganesh bhajan, placed at number ' + (at + 1) + ')' : ''));
 }
 // The key a member chose on the Submit form for this bhajan (pending or approved submissions), or ''.
 // Once approved, the submission's own shruthi becomes the pitch set at approval, so the member's key is read from memberKey.
@@ -841,12 +885,19 @@ function hintsHtml(it, i) {
     return '<button type="button" class="chip" data-act="useKey" data-i="' + i + '" data-v="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
   }).join('') + '</div>' + (it.srcLabel ? '<div class="src">Auto-filled from: ' + esc(it.srcLabel) + '</div>' : '');
 }
+function moveOptsHtml(i) {
+  var h = '';
+  for (var k = 0; k < S.draft.items.length; k++) { h += '<option value="' + (k + 1) + '"' + (k === i ? ' selected' : '') + '>' + (k + 1) + '</option>'; }
+  return h;
+}
 function itemHtml(it, i) {
   var b = S.bh[it.bhajanId];
   var meta = b ? [b.deity, b.language].filter(Boolean).join(' · ') : '(not in library)';
   return '<div class="item"><div class="item-top"><span class="num">' + (i + 1) + '</span><div class="grow"><div class="ititle">' + esc(it.title) + '</div>' +
     '<div class="muted small">' + esc(meta) + ' ' + (b ? speedSel(b) + ' ' + lastBadge(b) : '') + (b && !hasLy(b) ? ' <span class="badge a">no lyrics</span>' : '') + '</div></div>' +
     '<div class="mv"><button class="btn small ghost" data-act="up" data-i="' + i + '" aria-label="Move up">&#9650;</button><button class="btn small ghost" data-act="down" data-i="' + i + '" aria-label="Move down">&#9660;</button><button class="btn small danger" data-act="remove" data-i="' + i + '" aria-label="Remove">&#10005;</button></div></div>' +
+    (isGaneshItem(it) ? '<div class="small" style="margin-top:4px"><span class="badge gbadge">Ganesh bhajan &middot; kept at the top</span></div>' : '') +
+    '<label class="moveto">Move this bhajan to number <select data-f="moveTo" data-i="' + i + '" aria-label="Move this bhajan to number">' + moveOptsHtml(i) + '</select></label>' +
     '<div class="row2"><label>Lead singer (first name &amp; surname)<input list="singerList2" data-f="singer" data-i="' + i + '" value="' + esc(it.singer) + '" placeholder="e.g. Ketan Gokani (duet: A B &amp; C D)"></label>' +
     '<label>Shruthi' + pitchSel('data-f="shruthi" data-i="' + i + '"', it.shruthi) + '</label></div>' +
     (it.matchedNote ? '<div class="fmatch"><span>' + esc(it.matchedNote) + '</span><button type="button" data-act="keepTyped" data-i="' + i + '">Keep &quot;' + esc(it.typedRaw || '') + '&quot;</button></div>' : '') +
@@ -939,13 +990,13 @@ function addApprovedToDraft(id) {
   if (!b) { toast('This bhajan is not in the library.', true); return; }
   if (approvedInDraft(b, x.name)) { renderDateSubs(); return; }
   var it = { bhajanId: b.id, title: b.title, singerId: '', singer: String(x.name || '').trim(), shruthi: '', notes: '', srcLabel: '' };
-  S.draft.items.push(it);
-  var i = S.draft.items.length - 1;
+  var i = pushDraftItem(it);   // Ganesh bhajans go to the top
   onSingerChange(i, approvedMemberKey(x));   // full name (fuzzy-matched), then the pitch by the usual rules
-  toast('Added: ' + b.title + ' - ' + (S.draft.items[i] ? S.draft.items[i].singer : x.name));
+  toast('Added: ' + b.title + ' - ' + (S.draft.items[i] ? S.draft.items[i].singer : x.name) + (isGaneshItem(it) ? ' (Ganesh bhajan, placed at number ' + (i + 1) + ')' : ''));
 }
 function renderBuilder() {
   var d = S.draft; if (!d) { return; }
+  if (enforceGaneshFirst(d)) { saveDraftLocal(); }   // Ganesh bhajans always first (also fixes a draft kept from before this rule)
   $('dDate').value = d.date; $('dName').value = d.name; $('dNotes').value = d.notes; renderDateSubs();
   var sl = d.id ? listById(d.id) : null;
   $('draftBanner').innerHTML = d.id ? 'Editing a saved list. Saving updates it (and its slides). ' + (sl ? pubBadge(sl) + ' <span class="btns" style="display:inline-flex;margin:0">' + pubButton(sl) + '</span>' : '') : 'New list (not saved yet). Your draft is kept on this device. New lists are private until you make them visible.';
@@ -1428,8 +1479,8 @@ var A = {
     if (S.draft.items.length && !confirm('Clear the current list and start a new one? (Saved lists are not affected.)')) { return; }
     S.draft = newDraft(); saveDraftLocal(); $('saveResult').innerHTML = ''; renderBuilder();
   },
-  up: function (d) { var i = +d.i, a = S.draft.items; if (i > 0) { var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
-  down: function (d) { var i = +d.i, a = S.draft.items; if (i < a.length - 1) { var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; saveDraftLocal(); renderBuilder(); } },
+  up: function (d) { var i = +d.i; if (i > 0) { moveDraftItem(i, i - 1); } },
+  down: function (d) { var i = +d.i, a = S.draft.items; if (i < a.length - 1) { moveDraftItem(i, i + 1); } },
   remove: function (d) { S.draft.items.splice(+d.i, 1); saveDraftLocal(); renderBuilder(); },
   swamiPick: function (d) { var b = S.bh[d.id]; if (!b) { return; } S.draft.swami = { bhajanId: b.id, title: b.title, video: b.swamiVideo || '' }; S.swq = ''; saveDraftLocal(); renderSwami(); toast("Swami's bhajan: " + b.title); },
   swamiClear: function () { S.draft.swami = null; saveDraftLocal(); renderSwami(); },
@@ -2134,6 +2185,7 @@ document.addEventListener('input', function (e) {
 document.addEventListener('change', function (e) {
   var t = e.target, f = t.dataset && t.dataset.f;
   if (t.dataset && t.dataset.sp) { setSpeedQuick(t.dataset.sp, t.value); return; }
+  if (f === 'moveTo' && S.draft) { moveDraftItem(+t.dataset.i, (+t.value) - 1); return; }
   if (f === 'singer') { onSingerChange(+t.dataset.i); }
   else if (f === 'impAction' && S.imp) { S.imp.items[+t.dataset.i].action = t.value; renderImport(); }
 });
