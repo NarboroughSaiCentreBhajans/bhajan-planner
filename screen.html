@@ -11,6 +11,9 @@
   body.show-cursor { cursor:default; }
   iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; opacity:0; transition:opacity .15s; }
   iframe.on { opacity:1; }
+  iframe.pre { position:absolute; left:-10000px; top:0; opacity:0; }   /* preload frames: kept rendered but off screen */
+  #shield { position:absolute; inset:0; z-index:2; background:transparent; }
+  #shield.off { display:none; }
   #black { position:absolute; inset:0; background:#000; display:none; z-index:5; }
   #black.on { display:block; }
   #home { position:absolute; inset:0; background:#0E1A2B; color:#fff; display:none; z-index:4; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-family:Georgia,"Times New Roman",serif; }
@@ -29,7 +32,10 @@
 <div id="stage">
   <iframe id="f0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Slides"></iframe>
   <iframe id="f1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Slides"></iframe>
+  <iframe id="p0" class="pre" tabindex="-1" aria-hidden="true" title="Preload"></iframe>
+  <iframe id="p1" class="pre" tabindex="-1" aria-hidden="true" title="Preload"></iframe>
 </div>
+<div id="shield" title=""></div>
 <div id="home"><img src="emblem.webp" alt="Sarva Dharma emblem"><div class="t">Om Sri Sai Ram</div><div class="s">Narborough Road Sai Centre</div></div>
 <div id="black"></div>
 <div id="msg">Projector screen<br>Waiting for the switcher&hellip;<br><small>Open this window from the switcher page.</small></div>
@@ -40,6 +46,8 @@
   'use strict';
   var C = window.SwitcherCore;
   var frames = [document.getElementById('f0'), document.getElementById('f1')];
+  var pre = [document.getElementById('p0'), document.getElementById('p1')];
+  var shield = document.getElementById('shield');
   var black = document.getElementById('black'), home = document.getElementById('home'), msg = document.getElementById('msg'), fsBtn = document.getElementById('fs');
   var cur = 0;                 // index of the visible iframe
   var st = { deck: '', mode: 'home', slide: 1, black: false, label: 'Home screen' };
@@ -48,27 +56,83 @@
   var ch = C.channel();
 
   function key(deck, n) { return deck + '|' + n; }
+  function srcOf(f) { return f.getAttribute('src') || ''; }
+  function preloaded(k) { return pre.filter(function (f) { return f.dataset.key === k && f.dataset.loaded === '1'; })[0] || null; }
+
+  function swapTo(f, old, k) {
+    f.classList.remove('pre');
+    f.classList.add('on');
+    if (old !== f) { old.classList.remove('on'); }
+    cur = frames.indexOf(f);
+    shownKey = k;
+    pendingKey = '';
+    var oldKey = old.dataset.key;
+    setTimeout(function () {
+      // unload the previous slide, unless that frame has been reused for another slide meanwhile
+      if (frames[cur] !== old && old.dataset.key === oldKey) { old.removeAttribute('src'); old.classList.remove('on'); old.dataset.key = ''; }
+      schedulePreload();
+    }, 400);
+    updateShield();
+    report();
+  }
 
   function showSlide(deck, n) {
     var k = key(deck, n);
-    if (k === shownKey && !pendingKey) { return; }
+    if (k === shownKey && !pendingKey) { updateShield(); schedulePreload(); return; }
     // if nothing is showing (after black, or the first slide), load straight into the visible iframe
-    var visibleBusy = frames[cur].classList.contains('on') || !!frames[cur].getAttribute('src');
+    var visibleBusy = frames[cur].classList.contains('on') || !!srcOf(frames[cur]);
     var next = visibleBusy ? 1 - cur : cur;
+    var old = frames[cur];
     var f = frames[next];
     pendingKey = k;
+
+    // already preloaded? swap it in straight away (no waiting for Google to load)
+    var pf = preloaded(k);
+    if (pf && visibleBusy) {
+      var spare = f;                       // the display frame we would otherwise have used
+      frames[next] = pf;
+      pre[pre.indexOf(pf)] = spare;
+      spare.classList.remove('on');
+      spare.classList.add('pre');
+      spare.removeAttribute('src'); spare.dataset.key = ''; spare.dataset.loaded = '';
+      pf.onload = null;
+      swapTo(pf, old, k);
+      return;
+    }
+
     f.onload = function () {
       if (pendingKey !== k) { return; }       // a newer request replaced this one
-      pendingKey = '';
-      f.classList.add('on');
-      var old = frames[cur];
-      if (old !== f) { old.classList.remove('on'); }
-      cur = next;
-      shownKey = k;
-      setTimeout(function () { if (frames[cur] !== old) { old.removeAttribute('src'); } }, 400);
-      report();
+      swapTo(f, old, k);
     };
+    f.dataset.key = k;
     f.src = C.embedUrl(deck, n);
+  }
+
+  // keep the slides after and before the current one loaded in hidden frames, so Next / Previous are quick
+  var preloadTimer = null;
+  function schedulePreload() { clearTimeout(preloadTimer); preloadTimer = setTimeout(doPreload, 700); }
+  function doPreload() {
+    if (!st.deck || st.mode !== 'slide' || st.black || pendingKey) { return; }
+    var want = [st.slide + 1, st.slide - 1].filter(function (n) { return n >= 1 && (!st.count || n <= st.count); }).map(function (n) { return key(st.deck, n); });
+    var free = pre.filter(function (f) { return want.indexOf(f.dataset.key) < 0; });
+    want.forEach(function (k) {
+      if (pre.some(function (f) { return f.dataset.key === k; })) { return; }
+      var f = free.shift();
+      if (!f) { return; }
+      f.dataset.key = k; f.dataset.loaded = '';
+      f.onload = function () { if (f.dataset.key === k) { f.dataset.loaded = '1'; } };
+      f.src = C.embedUrl(st.deck, Number(k.split('|')[1]));
+    });
+  }
+  function clearPreload() {
+    pre.forEach(function (f) { f.removeAttribute('src'); f.dataset.key = ''; f.dataset.loaded = ''; });
+  }
+
+  // Clicks on the projector must not reach the Google Slides embed: a click there moves it on to the next slide
+  // without the switcher knowing. Only on a slide with a video is the shield removed, so the video can be played.
+  function updateShield() {
+    var video = st.mode === 'slide' && !st.black && !!st.video;
+    shield.classList.toggle('off', video);
   }
 
   function render() {
@@ -79,7 +143,9 @@
       // black screen: unload the slides too, so a video (Swami's bhajan) stops playing and its sound stops
       frames.forEach(function (f) { f.classList.remove('on'); f.removeAttribute('src'); });
       shownKey = ''; pendingKey = '';
+      clearPreload();
     }
+    updateShield();
     if (st.mode === 'home' || !hasDeck) {
       home.classList.add('on');
       return;
@@ -94,7 +160,7 @@
 
   function apply(s) {
     if (!s) { return; }
-    st = { deck: s.deck || '', mode: s.mode || 'home', slide: Number(s.slide) || 1, black: !!s.black, label: s.label || '' };
+    st = { deck: s.deck || '', mode: s.mode || 'home', slide: Number(s.slide) || 1, black: !!s.black, label: s.label || '', video: !!s.video, count: Number(s.count) || 0 };
     render();
     report();
   }
@@ -126,7 +192,12 @@
   });
   document.addEventListener('fullscreenchange', function () { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; report(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'f' || e.key === 'F') { fsBtn.click(); }
+    if (e.key === 'f' || e.key === 'F') { fsBtn.click(); return; }
+    // keys pressed while the projector window has focus (or a presenter clicker) go to the switcher,
+    // so Next / Previous always move exactly one slide in the deck
+    var map = { b: 'black', h: 'home', g: 'gayatri', a: 'aarti', s: 'swami', ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ' ': 'next', ArrowLeft: 'prev', ArrowUp: 'prev', PageUp: 'prev' };
+    var c = map[e.key] || map[String(e.key).toLowerCase()];
+    if (c && !e.ctrlKey && !e.metaKey && !e.altKey) { ch.send({ type: 'cmd', cmd: c }); e.preventDefault(); }
   });
   window.addEventListener('beforeunload', function () { ch.send({ type: 'screenClosed' }); });
 })();

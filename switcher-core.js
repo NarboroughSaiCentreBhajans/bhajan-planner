@@ -180,9 +180,15 @@
     var bc = null;
     try { bc = new BroadcastChannel(CH); } catch (e) { bc = null; }
     var listeners = [];
-    if (bc) { bc.onmessage = function (e) { listeners.forEach(function (f) { f(e.data); }); }; }
+    // each message travels by BroadcastChannel and by localStorage; deliver it only once
+    var seen = [];
+    function deliver(d) {
+      if (d && d.t) { var id = d.t + ':' + d.r; if (seen.indexOf(id) >= 0) { return; } seen.push(id); if (seen.length > 50) { seen.shift(); } }
+      listeners.forEach(function (f) { f(d); });
+    }
+    if (bc) { bc.onmessage = function (e) { deliver(e.data); }; }
     window.addEventListener('storage', function (e) {
-      if (e.key === CH + '-msg' && e.newValue) { try { var d = JSON.parse(e.newValue); listeners.forEach(function (f) { f(d); }); } catch (x) { /* ignore */ } }
+      if (e.key === CH + '-msg' && e.newValue) { try { var d = JSON.parse(e.newValue); deliver(d); } catch (x) { /* ignore */ } }
     });
     return {
       send: function (msg) {

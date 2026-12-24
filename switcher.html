@@ -216,7 +216,12 @@
   }
 
   // ---------- state ----------
-  function push() { C.saveState(st); ch.send({ type: 'state', state: st }); renderAll(); }
+  function push() {
+    var sl = S.info && S.info.slides[st.slide - 1];
+    st.video = !!(sl && sl.video);            // the projector lets clicks through only on a video slide
+    st.count = S.info ? S.info.count : 0;
+    C.saveState(st); ch.send({ type: 'state', state: st }); renderAll();
+  }
 
   function goSlide(n, label, mode) {
     if (!S.info) { toast('Load a deck first'); return; }
@@ -311,6 +316,7 @@
     if (m.type === 'status') { S.screenSeen = Date.now(); screenStatus(); }
     if (m.type === 'screenReady') { S.screenSeen = Date.now(); ch.send({ type: 'state', state: st }); screenStatus(); }
     if (m.type === 'screenClosed') { S.screenSeen = 0; screenStatus(); }
+    if (m.type === 'cmd' && m.cmd) { S.screenSeen = Date.now(); cmd(m.cmd); }   // keys / clicker pressed on the projector window
   });
   setInterval(screenStatus, 2000);
   ch.send({ type: 'hello' });
