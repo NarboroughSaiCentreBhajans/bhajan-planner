@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Slide switcher - Narborough Road Sai Centre Bhajan Planner</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root { --saffron:#d9731a; --saffron-dark:#b35a0e; --cream:#fff8ee; --ink:#2b2118; --muted:#7a6a5a; --line:#ead9c3; --green:#2e7d32; --red:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:#1d1712; color:#f6efe6; line-height:1.35; font-size:15px; }
+  [hidden] { display:none !important; }
+  .emblem { display:block; margin:0 auto 8px; height:54px; width:auto; }
+  .login { max-width:340px; margin:40px auto; background:var(--cream); color:var(--ink); border-radius:14px; padding:20px; text-align:center; }
+  .login h2 { font-size:16px; margin:4px 0; }
+  .login input { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid #d8c5ab; border-radius:8px; text-align:center; margin-top:8px; }
+  .err { color:var(--red); font-size:13px; min-height:18px; margin-top:6px; }
+  .muted { color:#b9a894; } .small { font-size:13px; }
+  header.top { display:flex; align-items:center; gap:10px; padding:8px 14px; background:#2a211a; border-bottom:1px solid #3b2f25; flex-wrap:wrap; }
+  header.top img { height:34px; }
+  header.top h1 { font-size:15px; margin:0; font-weight:600; flex:1; min-width:200px; }
+  header.top h1 small { display:block; font-weight:400; color:#b9a894; font-size:12px; }
+  main { max-width:1180px; margin:0 auto; padding:12px; }
+  .btn { font:inherit; font-weight:600; border:1px solid #6b5844; background:#332920; color:#f6efe6; border-radius:10px; padding:9px 13px; cursor:pointer; }
+  .btn.primary { background:var(--saffron); border-color:var(--saffron); color:#fff; }
+  .btn.small { padding:5px 9px; font-size:13px; }
+  select, input[type=text] { font:inherit; font-size:15px; padding:8px 10px; border-radius:8px; border:1px solid #6b5844; background:#fff; color:var(--ink); }
+  .setup { display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#2a211a; border:1px solid #3b2f25; border-radius:12px; padding:10px; margin-bottom:10px; }
+  .setup label { font-weight:600; font-size:13px; }
+  .setup input[type=text] { flex:1; min-width:180px; }
+  .status { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:4px 2px 10px; }
+  .now { font-size:20px; font-weight:700; }
+  .now span { color:#f6c667; }
+  .pill { display:inline-block; border-radius:12px; padding:2px 10px; font-size:13px; font-weight:600; background:#3b2f25; }
+  .pill.ok { background:#1f4d22; color:#c9f0cb; } .pill.bad { background:#5a2320; color:#ffd2cf; }
+  .grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+  .big { min-height:92px; border-radius:14px; border:2px solid transparent; font:inherit; font-weight:700; font-size:20px; cursor:pointer; color:#fff; padding:10px; text-align:center; }
+  .big small { display:block; font-weight:500; font-size:12px; opacity:.8; margin-top:4px; }
+  .big.black { background:#000; border-color:#666; }
+  .big.home { background:#1d3557; }
+  .big.gay { background:#7a4a12; }
+  .big.aarti { background:#6b2d5c; }
+  .big.swami { background:#8a5a00; }
+  .big.nav { background:#3b332b; }
+  .big.on { border-color:#f6c667; box-shadow:0 0 0 3px rgba(246,198,103,.45); }
+  .big:active { transform:scale(.98); }
+  h2 { font-size:15px; margin:16px 2px 8px; color:#f6c667; }
+  .bhajans { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:8px; }
+  .bh { display:flex; gap:10px; align-items:center; text-align:left; min-height:62px; border-radius:12px; border:2px solid #3b2f25; background:#2a211a; color:#f6efe6; font:inherit; cursor:pointer; padding:8px 10px; }
+  .bh .n { flex:0 0 36px; height:36px; border-radius:50%; background:var(--saffron); color:#fff; font-weight:700; text-align:center; line-height:36px; }
+  .bh .t { font-weight:600; font-size:14px; }
+  .bh .s { font-size:12px; color:#b9a894; }
+  .bh.on { border-color:#f6c667; background:#3d3022; }
+  .bh.swami .n { background:#8a5a00; }
+  .slides { display:flex; flex-wrap:wrap; gap:5px; }
+  .slides button { min-width:38px; height:34px; border-radius:8px; border:1px solid #4a3c2f; background:#2a211a; color:#d9cbb9; font:inherit; font-size:13px; cursor:pointer; }
+  .slides button.on { background:#f6c667; color:#2b2118; border-color:#f6c667; font-weight:700; }
+  .slides button.mark { border-color:#d9731a; color:#f6c667; }
+  .help { margin-top:16px; background:#2a211a; border:1px solid #3b2f25; border-radius:12px; padding:10px 12px; font-size:13px; color:#d9cbb9; }
+  kbd { background:#000; border:1px solid #555; border-radius:4px; padding:0 5px; font-family:inherit; color:#fff; }
+  .note { color:#f6c667; font-size:13px; margin:4px 2px; }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#000; color:#fff; padding:9px 14px; border-radius:10px; display:none; z-index:20; }
+  @media (max-width:760px) { header.top h1 { min-width:0; flex-basis:100%; } .setup select { max-width:100%; } .grid { grid-template-columns: repeat(2, 1fr); } .big { min-height:76px; font-size:18px; } }
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <img class="emblem" src="emblem.webp" alt="Sarva Dharma emblem" width="54" height="54">
+  <h2>Narborough Road Sai Centre Bhajan Planner</h2>
+  <p class="muted">Slide switcher - admin sign-in</p>
+  <form id="loginForm">
+    <input type="password" id="pass" placeholder="Admin passcode" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;margin-top:6px" type="submit">Sign in</button>
+  </form>
+  <p class="small muted" style="margin-top:14px">Or <a href="#" id="skipLogin">use a deck link without signing in</a></p>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <img src="emblem.webp" alt="Sarva Dharma emblem">
+    <h1>Narborough Road Sai Centre Bhajan Planner<small>Slide switcher (projector in extend mode)</small></h1>
+    <a class="btn small" href="admin.html" style="text-decoration:none">Admin</a>
+    <button class="btn small" id="logout" type="button" hidden>Sign out</button>
+  </header>
+  <main>
+    <div class="setup">
+      <label for="deckSel" id="deckSelLabel">Thursday</label>
+      <select id="deckSel"></select>
+      <button class="btn small" id="reloadDeck" type="button" title="Read the deck again (after re-making the slides)">Refresh deck</button>
+      <label for="deckLink">or deck link</label>
+      <input type="text" id="deckLink" placeholder="Paste a Google Slides link">
+      <button class="btn small" id="loadLink" type="button">Load</button>
+    </div>
+    <div class="note" id="deckNote"></div>
+
+    <div class="status">
+      <button class="btn primary" id="openScreen" type="button">Open projector screen</button>
+      <span class="pill bad" id="screenPill">Projector screen not open</span>
+      <span class="now">Showing: <span id="nowLabel">Home screen</span></span>
+    </div>
+
+    <div class="grid">
+      <button class="big black" type="button" data-cmd="black">Black screen<small>B - press again to go back</small></button>
+      <button class="big home" type="button" data-cmd="home">Home screen<small>H</small></button>
+      <button class="big nav" type="button" data-cmd="prev">&#9664; Previous slide<small>&larr; or Page Up</small></button>
+      <button class="big nav" type="button" data-cmd="next">Next slide &#9654;<small>&rarr; or Page Down</small></button>
+      <button class="big gay" type="button" data-cmd="gayatri">Gayatri Mantra<small>G</small></button>
+      <button class="big aarti" type="button" data-cmd="aarti">Aarti<small>A</small></button>
+      <button class="big swami" type="button" data-cmd="swami">Swami's bhajan<small>S - last bhajan (video)</small></button>
+      <button class="big nav" type="button" id="focusNum">Bhajan number&hellip;<small>type the number, then Enter</small></button>
+    </div>
+
+    <h2>Bhajans</h2>
+    <div class="bhajans" id="bhajans"><p class="muted">Choose a Thursday or load a deck link.</p></div>
+
+    <h2>All slides <span class="muted small" id="slideCount"></span></h2>
+    <div class="slides" id="slides"></div>
+
+    <div class="help">
+      <b>Extend mode:</b> connect the projector and set Windows to <b>Extend</b> (Windows key + P). Press <b>Open projector screen</b>, drag that window onto the projector, click it and press <b>F11</b> (or its <b>Full screen</b> button). Then use these buttons here on the laptop.<br>
+      <b>Keys:</b> <kbd>B</kbd> black screen, <kbd>H</kbd> home, <kbd>G</kbd> Gayatri Mantra, <kbd>A</kbd> Aarti, <kbd>S</kbd> Swami's bhajan, <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> previous/next slide, number keys + <kbd>Enter</kbd> for a bhajan (a single digit jumps straight away when there are fewer than 10 bhajans). <kbd>Esc</kbd> clears a typed number.
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script src="switcher-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.SwitcherCore;
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyfEQzO4XhQ1TghgSs2DTZvbVa5BWqk6loSX5IqLiRbJuXGVIXXdavoQt9jRbbSHhq0/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { pass: '', lists: [], bhajans: {}, deck: '', deckName: '', info: null, screenSeen: 0, win: null };
+  var st = { deck: '', mode: 'home', slide: 1, black: false, label: 'Home screen' };
+  var ch = C.channel();
+
+  function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 2600); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function niceDate(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); if (!m) { return ymd || ''; }
+    return new Date(+m[1], +m[2] - 1, +m[3], 12).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function ytId(u) { var m = /(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/.exec(String(u || '')); return m ? m[1] : ''; }
+
+  // ---------- admin data (passcode typed by the admin, kept only in this tab) ----------
+  function post(args) {
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'admin', args: args }) })
+      .then(function (r) { return r.json(); });
+  }
+  function signIn(pass) {
+    $('loginErr').textContent = '';
+    return post([pass, 'getAll', {}]).then(function (r) {
+      if (!r || !r.ok) { $('loginErr').textContent = (r && r.error) || 'Could not sign in.'; return false; }
+      S.pass = pass;
+      try { sessionStorage.setItem('bhajanPass', pass); } catch (e) { /* ignore */ }
+      var all = r.data && r.data.all ? r.data.all : {};
+      (all.bhajans || []).forEach(function (b) { S.bhajans[b.id] = b; });
+      S.lists = (all.lists || []).filter(function (l) { return l.slidesId; });
+      $('logout').hidden = false;
+      showApp();
+      fillDecks();
+      return true;
+    }, function () { $('loginErr').textContent = 'Could not reach the planner. Check the internet connection.'; return false; });
+  }
+  function showApp() { $('login').hidden = true; $('app').hidden = false; }
+
+  function fillDecks() {
+    var sel = $('deckSel');
+    sel.innerHTML = '';
+    if (!S.lists.length) { sel.innerHTML = '<option value="">No lists with slides yet</option>'; return; }
+    S.lists.forEach(function (l) {
+      var o = document.createElement('option');
+      o.value = l.slidesId;
+      o.textContent = niceDate(l.date) + (l.name ? ' - ' + l.name : '') + (l.published ? '' : ' (not published)');
+      sel.appendChild(o);
+    });
+    var saved = '';
+    try { saved = localStorage.getItem('nrscSwitcherDeck') || ''; } catch (e) { /* ignore */ }
+    var pick = S.lists.filter(function (l) { return l.slidesId === saved; })[0] || S.lists[0];
+    sel.value = pick.slidesId;
+    loadDeck(pick.slidesId, pick);
+  }
+
+  function listFor(deck) { return S.lists.filter(function (l) { return l.slidesId === deck; })[0] || null; }
+
+  function loadDeck(deck, list) {
+    if (!deck) { return; }
+    $('deckNote').textContent = 'Reading the deck\u2026';
+    C.fetchDeck(deck).then(function (buf) { return C.readSlides(buf); }).then(function (slides) {
+      var items = [];
+      if (list) {
+        var its = (list.items || []).slice();
+        var sw = its.filter(function (x) { return x.role === 'swami'; }), rest = its.filter(function (x) { return x.role !== 'swami'; });
+        its = rest.concat(sw.slice(0, 1));   // Swami's bhajan is always the last bhajan slide
+        items = its.map(function (x) { var b = S.bhajans[x.bhajanId] || {}; return { title: x.title || b.title || '', role: x.role || '', lyrics: b.lyrics || '', video: ytId(x.video) }; });
+      }
+      S.deck = deck; S.info = C.analyse(slides, items);
+      S.deckName = list ? niceDate(list.date) : 'Deck ' + deck.slice(0, 8) + '\u2026';
+      try { localStorage.setItem('nrscSwitcherDeck', deck); } catch (e) { /* ignore */ }
+      var notes = S.info.notes.slice();
+      $('deckNote').textContent = S.deckName + ': ' + S.info.count + ' slides, ' + S.info.bhajans.length + ' bhajan' + (S.info.bhajans.length === 1 ? '' : 's') +
+        ' (Gayatri slide ' + S.info.gayatri + ', bhajan 1 slide ' + (S.info.bhajans[0] ? S.info.bhajans[0].slide : '-') + ', Swami\'s bhajan slide ' + (S.info.swami || '-') + ', Aarti slide ' + (S.info.aarti || '-') + ').' + (notes.length ? ' ' + notes.join(' ') : '');
+      // keep what the projector shows if it is the same deck; otherwise start on the home screen
+      var saved = C.loadState();
+      if (saved && saved.deck === deck) { st = saved; } else { st = { deck: deck, mode: 'home', slide: 1, black: false, label: 'Home screen' }; }
+      st.deck = deck;
+      renderAll();
+      push();
+    }, function (e) {
+      $('deckNote').textContent = e.message || String(e);
+    });
+  }
+
+  // ---------- state ----------
+  function push() { C.saveState(st); ch.send({ type: 'state', state: st }); renderAll(); }
+
+  function goSlide(n, label, mode) {
+    if (!S.info) { toast('Load a deck first'); return; }
+    n = Math.max(1, Math.min(S.info.count, n));
+    st.mode = mode || 'slide'; st.slide = n; st.black = false; st.label = label || ('Slide ' + n);
+    push();
+  }
+  function labelForSlide(n) {
+    var info = S.info;
+    if (!info) { return 'Slide ' + n; }
+    for (var i = 0; i < info.bhajans.length; i++) {
+      var b = info.bhajans[i];
+      if (b.slides.indexOf(n) >= 0) { return (b.swami ? "Swami's bhajan: " : 'Bhajan ' + b.num + ': ') + b.title + (b.slides.length > 1 ? ' (slide ' + n + ')' : ''); }
+    }
+    if (n === info.gayatri) { return 'Gayatri Mantra'; }
+    if (n === info.aarti) { return 'Aarti'; }
+    var s = info.slides[n - 1];
+    return 'Slide ' + n + (s && s.first ? ' - ' + s.first : '');
+  }
+  function bhajan(k) {
+    if (!S.info) { return; }
+    var b = S.info.bhajans[k - 1];
+    if (!b) { toast('There is no bhajan ' + k); return; }
+    goSlide(b.slide, (b.swami ? "Swami's bhajan: " : 'Bhajan ' + b.num + ': ') + b.title);
+  }
+  function cmd(c) {
+    var info = S.info;
+    if (c === 'black') { if (!info) { toast('Load a deck first'); return; } st.black = !st.black; push(); return; }
+    if (!info) { toast('Load a deck first'); return; }
+    if (c === 'home') { st.mode = 'home'; st.black = false; st.label = 'Home screen'; push(); return; }
+    if (c === 'gayatri') { goSlide(info.gayatri, 'Gayatri Mantra'); return; }
+    if (c === 'aarti') { if (info.aarti) { goSlide(info.aarti, 'Aarti'); } else { toast('Aarti slide not found'); } return; }
+    if (c === 'swami') { if (info.swami) { var b = info.bhajans[info.bhajans.length - 1]; goSlide(info.swami, "Swami's bhajan" + (b ? ': ' + b.title : '')); } else { toast("Swami's bhajan not found"); } return; }
+    if (c === 'next' || c === 'prev') {
+      var d = c === 'next' ? 1 : -1;
+      if (st.black) { st.black = false; push(); return; }          // leaving black returns to what was showing
+      if (st.mode === 'home') { if (d > 0) { goSlide(1, labelForSlide(1)); } return; }
+      var n = st.slide + d;
+      if (n < 1) { cmd('home'); return; }
+      if (n > info.count) { return; }
+      goSlide(n, labelForSlide(n));
+    }
+  }
+
+  // ---------- render ----------
+  function currentLabel() {
+    if (st.black) { return 'Black screen'; }
+    if (st.mode === 'home') { return 'Home screen'; }
+    return st.label || ('Slide ' + st.slide);
+  }
+  function renderAll() {
+    $('nowLabel').textContent = currentLabel() + (!st.black && st.mode !== 'home' ? '' : '');
+    document.querySelector('[data-cmd=black]').classList.toggle('on', !!st.black);
+    document.querySelector('[data-cmd=home]').classList.toggle('on', !st.black && st.mode === 'home');
+    var info = S.info;
+    var box = $('bhajans');
+    if (info) {
+      box.innerHTML = info.bhajans.map(function (b, i) {
+        var on = !st.black && st.mode === 'slide' && b.slides.indexOf(st.slide) >= 0;
+        return '<button class="bh' + (on ? ' on' : '') + (b.swami ? ' swami' : '') + '" type="button" data-b="' + (i + 1) + '"><span class="n">' + (b.swami ? 'S' : b.num) + '</span><span><span class="t">' + esc(b.swami ? "Swami's bhajan: " + b.title : b.title) + '</span><br><span class="s">Slide ' + b.slide + (b.slides.length > 1 ? '-' + b.slides[b.slides.length - 1] : '') + (b.video ? ' &middot; video' : '') + '</span></span></button>';
+      }).join('') || '<p class="muted">No bhajan slides found in this deck.</p>';
+      $('slideCount').textContent = '(' + info.count + ')';
+      var marks = {}; marks[info.gayatri] = 'G'; if (info.aarti) { marks[info.aarti] = 'A'; }
+      var html = '';
+      for (var n = 1; n <= info.count; n++) {
+        var on2 = !st.black && st.mode === 'slide' && st.slide === n;
+        html += '<button type="button" data-s="' + n + '" class="' + (on2 ? 'on ' : '') + (marks[n] ? 'mark' : '') + '" title="' + esc(labelForSlide(n)) + '">' + n + '</button>';
+      }
+      $('slides').innerHTML = html;
+      document.querySelector('[data-cmd=gayatri]').classList.toggle('on', !st.black && st.mode === 'slide' && st.slide === info.gayatri);
+      document.querySelector('[data-cmd=aarti]').classList.toggle('on', !st.black && st.mode === 'slide' && st.slide === info.aarti);
+      document.querySelector('[data-cmd=swami]').classList.toggle('on', !st.black && st.mode === 'slide' && !!info.swami && st.slide === info.swami);
+    }
+  }
+
+  // ---------- projector window ----------
+  function openScreen() {
+    var url = 'screen.html' + (S.deck ? '?deck=' + encodeURIComponent(S.deck) : '');
+    var w = window.open(url, 'nrscProjector', 'popup=yes,width=1280,height=720');
+    if (!w) { toast('The browser blocked the pop-up. Allow pop-ups for this site.'); return; }
+    S.win = w;
+    try { w.focus(); } catch (e) { /* ignore */ }
+    setTimeout(function () { ch.send({ type: 'state', state: st }); }, 800);
+  }
+  function screenStatus() {
+    var open = Date.now() - S.screenSeen < 7000;
+    $('screenPill').textContent = open ? 'Projector screen connected' : 'Projector screen not open';
+    $('screenPill').className = 'pill ' + (open ? 'ok' : 'bad');
+  }
+  ch.on(function (m) {
+    if (!m) { return; }
+    if (m.type === 'status') { S.screenSeen = Date.now(); screenStatus(); }
+    if (m.type === 'screenReady') { S.screenSeen = Date.now(); ch.send({ type: 'state', state: st }); screenStatus(); }
+    if (m.type === 'screenClosed') { S.screenSeen = 0; screenStatus(); }
+  });
+  setInterval(screenStatus, 2000);
+  ch.send({ type: 'hello' });
+
+  // ---------- keyboard ----------
+  var typed = '';
+  var typedT = null;
+  function showTyped() { if (typed) { toast('Bhajan ' + typed + ' - press Enter'); } }
+  document.addEventListener('keydown', function (e) {
+    if ($('app').hidden) { return; }
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+    var k = e.key;
+    if (/^[0-9]$/.test(k)) {
+      typed += k; clearTimeout(typedT);
+      var nb = S.info ? S.info.bhajans.length : 0;
+      if (typed.length === 1 && nb < 10) { var t1 = typed; typed = ''; bhajan(+t1); }
+      else if (typed.length >= 2 || (+typed) * 10 > nb) { var t2 = typed; typed = ''; bhajan(+t2); }
+      else { showTyped(); typedT = setTimeout(function () { var t3 = typed; typed = ''; if (t3) { bhajan(+t3); } }, 1500); }
+      e.preventDefault(); return;
+    }
+    if (k === 'Enter' && typed) { var t = typed; typed = ''; bhajan(+t); e.preventDefault(); return; }
+    if (k === 'Escape') { typed = ''; return; }
+    var map = { b: 'black', h: 'home', g: 'gayatri', a: 'aarti', s: 'swami', ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ' ': 'next', ArrowLeft: 'prev', ArrowUp: 'prev', PageUp: 'prev' };
+    var c = map[k] || map[String(k).toLowerCase()];
+    if (c) { cmd(c); e.preventDefault(); }
+  });
+
+  // ---------- events ----------
+  $('loginForm').addEventListener('submit', function (e) { e.preventDefault(); var p = $('pass').value; if (p) { signIn(p); } });
+  $('skipLogin').addEventListener('click', function (e) { e.preventDefault(); showApp(); $('deckSel').innerHTML = '<option value="">Sign in to choose a Thursday</option>'; $('deckLink').focus(); });
+  $('logout').addEventListener('click', function () { try { sessionStorage.removeItem('bhajanPass'); } catch (e) { /* ignore */ } location.reload(); });
+  $('deckSel').addEventListener('change', function () { var d = this.value; if (d) { loadDeck(d, listFor(d)); } });
+  $('reloadDeck').addEventListener('click', function () { if (S.deck) { loadDeck(S.deck, listFor(S.deck)); } });
+  $('loadLink').addEventListener('click', function () { var id = C.deckIdFrom($('deckLink').value); if (!id) { toast('Paste a Google Slides link'); return; } loadDeck(id, listFor(id)); });
+  $('deckLink').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('loadLink').click(); } });
+  $('openScreen').addEventListener('click', openScreen);
+  $('focusNum').addEventListener('click', function () {
+    if (!S.info) { return; }
+    var v = prompt('Skip to bhajan number (1-' + S.info.bhajans.length + ')');
+    if (v && /^\d+$/.test(v.trim())) { bhajan(+v.trim()); }
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) { return; }
+    if (b.dataset.cmd) { cmd(b.dataset.cmd); }
+    else if (b.dataset.b) { bhajan(+b.dataset.b); }
+    else if (b.dataset.s) { var n = +b.dataset.s; goSlide(n, labelForSlide(n)); }
+  });
+
+  // resume admin sign-in within the same tab
+  try { var savedPass = sessionStorage.getItem('bhajanPass'); if (savedPass) { signIn(savedPass); } } catch (e) { /* ignore */ }
+})();
+</script>
+</body>
+</html>

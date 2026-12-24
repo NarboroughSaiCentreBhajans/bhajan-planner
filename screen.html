@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Projector - Narborough Road Sai Centre Bhajan Planner</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#000; overflow:hidden; cursor:none; }
+  body.show-cursor { cursor:default; }
+  iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; opacity:0; transition:opacity .15s; }
+  iframe.on { opacity:1; }
+  #black { position:absolute; inset:0; background:#000; display:none; z-index:5; }
+  #black.on { display:block; }
+  #home { position:absolute; inset:0; background:#0E1A2B; color:#fff; display:none; z-index:4; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-family:Georgia,"Times New Roman",serif; }
+  #home.on { display:flex; }
+  #home img { height:34vh; width:auto; margin-bottom:4vh; }
+  #home .t { font-size:9vh; color:#F6C667; font-weight:700; }
+  #home .s { font-size:4vh; color:#9FB0C6; margin-top:3vh; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font: 3vh -apple-system,"Segoe UI",Roboto,Arial,sans-serif; text-align:center; padding:5vw; z-index:3; }
+  #msg.gone { display:none; }
+  #fs { position:absolute; right:14px; bottom:14px; z-index:9; font:600 15px -apple-system,"Segoe UI",Roboto,Arial,sans-serif; padding:10px 14px; border-radius:10px; border:1px solid #555; background:rgba(30,30,30,.9); color:#fff; cursor:pointer; opacity:0; transition:opacity .3s; }
+  body.show-cursor #fs { opacity:1; }
+  #fs.hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Slides"></iframe>
+  <iframe id="f1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Slides"></iframe>
+</div>
+<div id="home"><img src="emblem.webp" alt="Sarva Dharma emblem"><div class="t">Om Sri Sai Ram</div><div class="s">Narborough Road Sai Centre</div></div>
+<div id="black"></div>
+<div id="msg">Projector screen<br>Waiting for the switcher&hellip;<br><small>Open this window from the switcher page.</small></div>
+<button id="fs" type="button">Full screen</button>
+<script src="switcher-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.SwitcherCore;
+  var frames = [document.getElementById('f0'), document.getElementById('f1')];
+  var black = document.getElementById('black'), home = document.getElementById('home'), msg = document.getElementById('msg'), fsBtn = document.getElementById('fs');
+  var cur = 0;                 // index of the visible iframe
+  var st = { deck: '', mode: 'home', slide: 1, black: false, label: 'Home screen' };
+  var shownKey = '';           // deck|slide currently shown in the visible iframe
+  var pendingKey = '';
+  var ch = C.channel();
+
+  function key(deck, n) { return deck + '|' + n; }
+
+  function showSlide(deck, n) {
+    var k = key(deck, n);
+    if (k === shownKey && !pendingKey) { return; }
+    // if nothing is showing (after black, or the first slide), load straight into the visible iframe
+    var visibleBusy = frames[cur].classList.contains('on') || !!frames[cur].getAttribute('src');
+    var next = visibleBusy ? 1 - cur : cur;
+    var f = frames[next];
+    pendingKey = k;
+    f.onload = function () {
+      if (pendingKey !== k) { return; }       // a newer request replaced this one
+      pendingKey = '';
+      f.classList.add('on');
+      var old = frames[cur];
+      if (old !== f) { old.classList.remove('on'); }
+      cur = next;
+      shownKey = k;
+      setTimeout(function () { if (frames[cur] !== old) { old.removeAttribute('src'); } }, 400);
+      report();
+    };
+    f.src = C.embedUrl(deck, n);
+  }
+
+  function render() {
+    var hasDeck = !!st.deck;
+    msg.classList.toggle('gone', hasDeck || st.mode === 'home');
+    black.classList.toggle('on', !!st.black);
+    if (st.black) {
+      // black screen: unload the slides too, so a video (Swami's bhajan) stops playing and its sound stops
+      frames.forEach(function (f) { f.classList.remove('on'); f.removeAttribute('src'); });
+      shownKey = ''; pendingKey = '';
+    }
+    if (st.mode === 'home' || !hasDeck) {
+      home.classList.add('on');
+      return;
+    }
+    home.classList.remove('on');
+    showSlide(st.deck, st.slide || 1);
+  }
+
+  function report() {
+    ch.send({ type: 'status', state: st, shown: shownKey, loading: !!pendingKey, fullscreen: !!document.fullscreenElement });
+  }
+
+  function apply(s) {
+    if (!s) { return; }
+    st = { deck: s.deck || '', mode: s.mode || 'home', slide: Number(s.slide) || 1, black: !!s.black, label: s.label || '' };
+    render();
+    report();
+  }
+
+  ch.on(function (m) {
+    if (!m) { return; }
+    if (m.type === 'state') { apply(m.state); C.saveState(m.state); }
+    else if (m.type === 'hello') { report(); }
+  });
+
+  // start from the last state the switcher saved (so a reloaded projector window comes back to the same slide)
+  var q = new URLSearchParams(location.search);
+  var saved = C.loadState();
+  if (q.get('deck') && (!saved || saved.deck !== q.get('deck'))) { saved = { deck: q.get('deck'), mode: 'home', slide: 1, black: false }; }
+  if (saved) { apply(saved); } else { render(); }
+  ch.send({ type: 'screenReady' });
+  setInterval(report, 3000);
+
+  // full screen: the button shows when the mouse moves
+  var hideT = null;
+  document.addEventListener('mousemove', function () {
+    document.body.classList.add('show-cursor');
+    clearTimeout(hideT);
+    hideT = setTimeout(function () { document.body.classList.remove('show-cursor'); }, 2500);
+  });
+  fsBtn.addEventListener('click', function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else { document.documentElement.requestFullscreen().catch(function () {}); }
+  });
+  document.addEventListener('fullscreenchange', function () { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; report(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'f' || e.key === 'F') { fsBtn.click(); }
+  });
+  window.addEventListener('beforeunload', function () { ch.send({ type: 'screenClosed' }); });
+})();
+</script>
+</body>
+</html>
