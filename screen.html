@@ -23,9 +23,7 @@
   #home .s { font-size:4vh; color:#9FB0C6; margin-top:3vh; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
   #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font: 3vh -apple-system,"Segoe UI",Roboto,Arial,sans-serif; text-align:center; padding:5vw; z-index:3; }
   #msg.gone { display:none; }
-  #fs { position:absolute; right:14px; bottom:14px; z-index:9; font:600 15px -apple-system,"Segoe UI",Roboto,Arial,sans-serif; padding:10px 14px; border-radius:10px; border:1px solid #555; background:rgba(30,30,30,.9); color:#fff; cursor:pointer; opacity:0; transition:opacity .3s; }
-  body.show-cursor #fs { opacity:1; }
-  #fs.hidden { display:none; }
+  #fsHint { position:absolute; left:50%; bottom:5vh; transform:translateX(-50%); z-index:9; font:600 2.6vh -apple-system,"Segoe UI",Roboto,Arial,sans-serif; padding:1.4vh 2.4vh; border-radius:1.2vh; background:rgba(20,20,20,.88); color:#fff; border:1px solid #666; cursor:default; }
 </style>
 </head>
 <body>
@@ -39,7 +37,7 @@
 <div id="home"><img src="emblem.webp" alt="Sarva Dharma emblem"><div class="t">Om Sri Sai Ram</div><div class="s">Narborough Road Sai Centre</div></div>
 <div id="black"></div>
 <div id="msg">Projector screen<br>Waiting for the switcher&hellip;<br><small>Open this window from the switcher page.</small></div>
-<button id="fs" type="button">Full screen</button>
+<div id="fsHint" hidden>To make this window full screen, click here and press <b>F</b></div>
 <script src="switcher-core.js"></script>
 <script>
 (function () {
@@ -169,6 +167,15 @@
     if (!m) { return; }
     if (m.type === 'state') { apply(m.state); C.saveState(m.state); }
     else if (m.type === 'hello') { report(); }
+    else if (m.type === 'fs') {
+      if (m.on) {
+        // a popup opened with the "fullscreen" option is already full screen: nothing to do
+        enterFs().then(function () { fsReport('enter'); });
+      } else {
+        leaveFs().then(function () { fsReport('exit'); });
+      }
+    }
+    else if (m.type === 'closeSelf') { window.close(); }
   });
 
   // start from the last state the switcher saved (so a reloaded projector window comes back to the same slide)
@@ -179,20 +186,42 @@
   ch.send({ type: 'screenReady' });
   setInterval(report, 3000);
 
-  // full screen: the button shows when the mouse moves
+  // full screen: controlled from the switcher's "Full screen on projector" / "Exit full screen" buttons.
+  // F toggles it too. If the browser refuses (no click in this window), a short hint says to click here and press F.
+  var fsHint = document.getElementById('fsHint'), hintT = null;
   var hideT = null;
   document.addEventListener('mousemove', function () {
     document.body.classList.add('show-cursor');
     clearTimeout(hideT);
     hideT = setTimeout(function () { document.body.classList.remove('show-cursor'); }, 2500);
   });
-  fsBtn.addEventListener('click', function () {
-    if (document.fullscreenElement) { document.exitFullscreen(); }
-    else { document.documentElement.requestFullscreen().catch(function () {}); }
-  });
-  document.addEventListener('fullscreenchange', function () { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; report(); });
+  function showHint(on) {
+    clearTimeout(hintT);
+    fsHint.hidden = !on;
+    if (on) { hintT = setTimeout(function () { fsHint.hidden = true; }, 12000); }
+  }
+  function enterFs() {
+    if (document.fullscreenElement) { return Promise.resolve(true); }
+    var el = document.documentElement;
+    if (!el.requestFullscreen) { return Promise.resolve(false); }
+    return el.requestFullscreen().then(function () { return true; }, function () { return false; });
+  }
+  function leaveFs() {
+    if (!document.fullscreenElement) { return Promise.resolve(true); }
+    return document.exitFullscreen().then(function () { return true; }, function () { return false; });
+  }
+  function fsReport(asked) {
+    setTimeout(function () {
+      var on = !!document.fullscreenElement;
+      ch.send({ type: 'fsState', on: on, asked: asked || '' });
+      if (asked === 'enter' && !on) { showHint(true); }
+      if (on) { showHint(false); }
+    }, 350);
+  }
+  document.addEventListener('fullscreenchange', function () { if (document.fullscreenElement) { showHint(false); } ch.send({ type: 'fsState', on: !!document.fullscreenElement }); report(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'f' || e.key === 'F') { fsBtn.click(); return; }
+    if (e.key === 'f' || e.key === 'F') { (document.fullscreenElement ? leaveFs() : enterFs()).then(function () { fsReport(''); }); return; }
+    if (e.key === 'Escape') { showHint(false); }
     // keys pressed while the projector window has focus (or a presenter clicker) go to the switcher,
     // so Next / Previous always move exactly one slide in the deck
     var map = { b: 'black', h: 'home', g: 'gayatri', a: 'aarti', s: 'swami', ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ' ': 'next', ArrowLeft: 'prev', ArrowUp: 'prev', PageUp: 'prev' };

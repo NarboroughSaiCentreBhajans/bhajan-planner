@@ -61,6 +61,27 @@
   kbd { background:#000; border:1px solid #555; border-radius:4px; padding:0 5px; font-family:inherit; color:#fff; }
   .note { color:#f6c667; font-size:13px; margin:4px 2px; }
   #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#000; color:#fff; padding:9px 14px; border-radius:10px; display:none; z-index:20; }
+  .btn.fullscreen { background:#1f6f3a; border-color:#2e9a52; color:#fff; font-size:17px; padding:11px 18px; }
+  .preview { display:flex; gap:14px; align-items:flex-start; margin:4px 0 12px; }
+  .pv { flex:0 1 440px; min-width:0; }
+  .pv.next { flex:0 1 250px; }
+  .pvhead { font-size:13px; font-weight:700; color:#f6c667; margin:0 2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pvhead .muted { font-weight:500; color:#d9cbb9; }
+  .stage { position:relative; width:100%; aspect-ratio:16/9; background:#000; border:1px solid #4a3c2f; border-radius:10px; overflow:hidden; }
+  .stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; pointer-events:none; opacity:0; transition:opacity .15s; }
+  .stage iframe.on { opacity:1; }
+  .pvmask { position:absolute; inset:0; z-index:6; }
+  .pvblack { position:absolute; inset:0; background:#000; z-index:5; display:none; }
+  .pvblack.on { display:block; }
+  .pvhome { position:absolute; inset:0; background:#0E1A2B; color:#fff; z-index:4; display:none; flex-direction:column; align-items:center; justify-content:center; font-family:Georgia,"Times New Roman",serif; }
+  .pvhome.on { display:flex; }
+  .pvhome img { height:38%; width:auto; margin-bottom:4%; }
+  .pvhome div { font-size:28px; color:#F6C667; font-weight:700; }
+  .pv.next .pvhome div { font-size:18px; }
+  .pvhome small { font-size:12px; color:#9FB0C6; margin-top:3%; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .pvend { position:absolute; inset:0; display:none; align-items:center; justify-content:center; color:#888; font-size:14px; z-index:3; }
+  .pvend.on { display:flex; }
+  @media (max-width:760px) { .preview { gap:8px; } .pv { flex:1 1 60%; } .pv.next { flex:1 1 36%; } .pvhome div { font-size:18px; } .btn.fullscreen { width:100%; } }
   @media (max-width:760px) { header.top h1 { min-width:0; flex-basis:100%; } .setup select { max-width:100%; } .grid { grid-template-columns: repeat(2, 1fr); } .big { min-height:76px; font-size:18px; } }
 </style>
 </head>
@@ -95,11 +116,36 @@
       <button class="btn small" id="loadLink" type="button">Load</button>
     </div>
     <div class="note" id="deckNote"></div>
+    <div class="note" id="fsNote" hidden></div>
 
     <div class="status">
-      <button class="btn primary" id="openScreen" type="button">Open projector screen</button>
+      <button class="btn fullscreen" id="fsProjector" type="button">&#9974; Full screen on projector</button>
+      <button class="btn" id="exitFs" type="button" hidden>Exit full screen</button>
+      <button class="btn" id="openScreen" type="button">Open projector screen (window)</button>
       <span class="pill bad" id="screenPill">Projector screen not open</span>
+      <span class="pill" id="fsPill" hidden></span>
       <span class="now">Showing: <span id="nowLabel">Home screen</span></span>
+    </div>
+
+    <div class="preview" id="previewBox">
+      <div class="pv">
+        <div class="pvhead">Projector now <span id="pvNow" class="muted"></span></div>
+        <div class="stage" id="pvStage">
+          <iframe id="pvFrame" tabindex="-1" title="Preview of the projector" allow="encrypted-media" loading="eager"></iframe>
+          <div class="pvhome" id="pvHome"><img src="emblem.webp" alt="Sarva Dharma emblem"><div>Om Sri Sai Ram</div><small>Narborough Road Sai Centre</small></div>
+          <div class="pvblack" id="pvBlack"></div>
+          <div class="pvmask"></div>
+        </div>
+      </div>
+      <div class="pv next">
+        <div class="pvhead">Next: <span id="pvNextLabel" class="muted"></span></div>
+        <div class="stage" id="pvNextStage">
+          <iframe id="pvNextFrame" tabindex="-1" title="Preview of the next slide" allow="encrypted-media"></iframe>
+          <div class="pvhome" id="pvNextHome"><img src="emblem.webp" alt="Sarva Dharma emblem"><div>Om Sri Sai Ram</div></div>
+          <div class="pvend" id="pvNextEnd">End of deck</div>
+          <div class="pvmask"></div>
+        </div>
+      </div>
     </div>
 
     <div class="grid">
@@ -120,7 +166,7 @@
     <div class="slides" id="slides"></div>
 
     <div class="help">
-      <b>Extend mode:</b> connect the projector and set Windows to <b>Extend</b> (Windows key + P). Press <b>Open projector screen</b>, drag that window onto the projector, click it and press <b>F11</b> (or its <b>Full screen</b> button). Then use these buttons here on the laptop.<br>
+      <b>Extend mode:</b> connect the projector and set Windows to <b>Extend</b> (Windows key + P). Press <b>Full screen on projector</b>: the projector screen opens full screen on the projector, with no dragging. The first time, Chrome asks <i>"Allow &lt;site&gt; to manage windows on all your displays?"</i> &ndash; choose <b>Allow</b>. If the projector screen does not go full screen, click that window and press <b>F</b>. <b>Exit full screen</b> brings it back to a normal window. Then use these buttons here on the laptop.<br>
       <b>Keys:</b> <kbd>B</kbd> black screen, <kbd>H</kbd> home, <kbd>G</kbd> Gayatri Mantra, <kbd>A</kbd> Aarti, <kbd>S</kbd> Swami's bhajan, <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> previous/next slide, number keys + <kbd>Enter</kbd> for a bhajan (a single digit jumps straight away when there are fewer than 10 bhajans). <kbd>Esc</kbd> clears a typed number.
     </div>
   </main>
@@ -273,6 +319,7 @@
     return st.label || ('Slide ' + st.slide);
   }
   function renderAll() {
+    schedulePreview();
     $('nowLabel').textContent = currentLabel() + (!st.black && st.mode !== 'home' ? '' : '');
     document.querySelector('[data-cmd=black]').classList.toggle('on', !!st.black);
     document.querySelector('[data-cmd=home]').classList.toggle('on', !st.black && st.mode === 'home');
@@ -310,6 +357,8 @@
     var open = Date.now() - S.screenSeen < 7000;
     $('screenPill').textContent = open ? 'Projector screen connected' : 'Projector screen not open';
     $('screenPill').className = 'pill ' + (open ? 'ok' : 'bad');
+    if (!open) { S.fs = false; }
+    fsPill();
   }
   ch.on(function (m) {
     if (!m) { return; }
@@ -317,9 +366,125 @@
     if (m.type === 'screenReady') { S.screenSeen = Date.now(); ch.send({ type: 'state', state: st }); screenStatus(); }
     if (m.type === 'screenClosed') { S.screenSeen = 0; screenStatus(); }
     if (m.type === 'cmd' && m.cmd) { S.screenSeen = Date.now(); cmd(m.cmd); }   // keys / clicker pressed on the projector window
+    if (m.type === 'fsState') { S.screenSeen = Date.now(); S.fs = !!m.on; fsPill(); if (m.asked === 'enter' && !m.on) { fsNote('The browser did not let the projector window go full screen by itself. Click the projector window and press F.', true); } }
   });
   setInterval(screenStatus, 2000);
   ch.send({ type: 'hello' });
+
+
+  // ---------- full screen on the projector ----------
+  S.fs = false;
+  function fsNote(t, bad) { var e = $('fsNote'); e.hidden = !t; e.textContent = t || ''; e.style.color = bad ? '#ffb4ae' : ''; }
+  function fsPill() {
+    var e = $('fsPill');
+    e.hidden = !screenOpen();
+    e.textContent = S.fs ? 'Projector is full screen' : 'Projector is not full screen';
+    e.className = 'pill ' + (S.fs ? 'ok' : '');
+    $('exitFs').hidden = !(screenOpen() && S.fs);
+  }
+  function screenOpen() { return Date.now() - S.screenSeen < 7000; }
+  function screenUrl() { return 'screen.html' + (S.deck ? '?deck=' + encodeURIComponent(S.deck) : ''); }
+  function pickScreen(d) {
+    var all = (d && d.screens) || [];
+    if (all.length < 2) { return { scr: d.currentScreen || all[0] || null, only: true }; }
+    var other = all.filter(function (x) { return x !== d.currentScreen && !x.isInternal; })[0] || all.filter(function (x) { return x !== d.currentScreen; })[0];
+    return { scr: other, only: false };
+  }
+  function openFull(scr) {
+    var f = 'popup=yes,fullscreen=yes';
+    if (scr) { f = 'left=' + scr.availLeft + ',top=' + scr.availTop + ',width=' + scr.availWidth + ',height=' + scr.availHeight + ',fullscreen=yes'; }
+    var w = window.open(screenUrl(), 'nrscProjector', f);
+    if (!w) { toast('The browser blocked the pop-up. Allow pop-ups for this site.'); return null; }
+    S.win = w;
+    setTimeout(function () { ch.send({ type: 'state', state: st }); }, 800);
+    return w;
+  }
+  function checkFsLater(where) {
+    setTimeout(function () {
+      if (S.fs) { fsNote('The projector screen is full screen' + where + '.'); return; }
+      // ask the projector window to go full screen (works only if the browser allows it without a click there)
+      ch.send({ type: 'fs', on: true });
+      setTimeout(function () {
+        if (S.fs) { fsNote('The projector screen is full screen' + where + '.'); }
+        else { fsNote('The projector screen opened' + where + ', but the browser did not make it full screen. Click the projector window and press F.', true); }
+      }, 1500);
+    }, 2500);
+  }
+  function fullScreenProjector() {
+    fsNote('');
+    var isOpen = screenOpen() || (S.win && !S.win.closed);
+    if (!window.getScreenDetails) {
+      if (!isOpen) { openScreen(); }
+      ch.send({ type: 'fs', on: true });
+      setTimeout(function () { if (!S.fs) { fsNote('This browser cannot place the window on the projector by itself. Drag the projector window onto the projector, click it and press F.', true); } }, 1500);
+      return;
+    }
+    window.getScreenDetails().then(function (d) {
+      S.screens = d;
+      var pick = pickScreen(d);
+      var where = pick.only ? ' (only one screen found)' : ' on the projector';
+      if (isOpen && S.fs) { fsNote('The projector screen is already full screen.'); return; }
+      if (isOpen && S.win && !S.win.closed) {
+        // already open: close it and open it again full screen on the projector (still part of this click)
+        try { S.win.close(); } catch (e) { /* ignore */ }
+        S.win = null;
+        if (openFull(pick.scr)) { checkFsLater(where); }   // same window name: Chrome reuses or replaces the closed window
+        return;
+      }
+      if (isOpen) {
+        // open, but this page has no handle on it (e.g. the switcher was reloaded): ask it to go full screen
+        ch.send({ type: 'fs', on: true });
+        setTimeout(function () { if (!S.fs) { fsNote('Click the projector window and press F to make it full screen.', true); } }, 1500);
+        return;
+      }
+      if (openFull(pick.scr)) { checkFsLater(where); }
+    }, function (e) {
+      // permission refused or not available
+      if (!isOpen) { openScreen(); }
+      fsNote('Chrome did not allow managing windows on other displays, so the projector screen cannot be placed and made full screen automatically. Drag the projector window onto the projector, click it and press F. To allow it later, click the icon at the left of the address bar and set "Window management" to Allow.', true);
+    });
+  }
+  function exitFullScreen() { ch.send({ type: 'fs', on: false }); setTimeout(function () { fsNote(S.fs ? '' : 'The projector screen left full screen.'); }, 800); }
+  $('fsProjector').addEventListener('click', fullScreenProjector);
+  $('exitFs').addEventListener('click', exitFullScreen);
+
+  // ---------- live preview ----------
+  var PV = { key: '', nextKey: '', timer: null, want: null };
+  function pvShow(frameId, deck, n) {
+    var f = $(frameId);
+    var k = deck + '|' + n;
+    if (f.dataset.key === k) { f.classList.add('on'); return; }
+    f.dataset.key = k;
+    f.classList.remove('on');
+    f.onload = function () { if (f.dataset.key === k) { f.classList.add('on'); } };
+    f.src = C.embedUrl(deck, n);
+  }
+  function pvClear(frameId) { var f = $(frameId); if (f.dataset.key) { f.removeAttribute('src'); f.dataset.key = ''; } f.classList.remove('on'); }
+  function nextOf() {
+    var info = S.info;
+    if (!info) { return null; }
+    if (st.mode === 'home') { return { n: 1 }; }
+    if (st.slide >= info.count) { return { end: true }; }
+    return { n: st.slide + 1 };
+  }
+  function updatePreview() {
+    var deck = st.deck || S.deck;
+    var nowTxt = currentLabel();
+    $('pvNow').textContent = nowTxt ? '- ' + nowTxt : '';
+    $('pvBlack').classList.toggle('on', !!st.black);
+    var home = !st.black && (st.mode === 'home' || !deck);
+    $('pvHome').classList.toggle('on', home);
+    if (!st.black && !home && deck) { pvShow('pvFrame', deck, st.slide || 1); } else { pvClear('pvFrame'); }
+    // next slide
+    var nx = nextOf();
+    $('pvNextEnd').classList.toggle('on', !!(nx && nx.end));
+    $('pvNextHome').classList.remove('on');
+    if (!nx || !deck) { pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
+    if (nx.end) { pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
+    $('pvNextLabel').textContent = labelForSlide(nx.n).replace(/^Slide /, 'slide ');
+    pvShow('pvNextFrame', deck, nx.n);
+  }
+  function schedulePreview() { clearTimeout(PV.timer); PV.timer = setTimeout(updatePreview, 250); }
 
   // ---------- keyboard ----------
   var typed = '';
