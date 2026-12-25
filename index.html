@@ -689,6 +689,7 @@
       if (s.chosen) { id = s.chosen.id; }
       else if (custom.style.display !== 'none' && ct.value.trim()) { var m = recentTypedMatch(ct.value, cf.value); id = m ? m.id : ''; }
       warn.style.display = recentSungWarn(id) ? 'block' : 'none';
+      if (results.style.display !== 'none' && strip(q.value)) { renderRes(); }   // history arrived or changed: refresh the last sung dates in the open results
     };
 
     // optional recording + note. "Record a voice note" records on this page with the microphone (the phone asks permission).
@@ -748,6 +749,7 @@
         var bt = el('button', 'res', b.title); bt.type = 'button'; bt.setAttribute('role', 'option');
         if (b.first && strip(b.first) !== strip(b.title)) { bt.appendChild(el('i', '', b.first)); }
         var meta = [b.deity, b.language, speedOf(b.id) ? 'Speed: ' + speedOf(b.id) : ''].filter(Boolean).join(' \u00B7 '); if (meta) { bt.appendChild(el('small', '', meta)); }
+        var ls = histLine(b.id); if (ls) { bt.appendChild(el('small', 'hl', ls)); }   // last sung date only (never a singer or a key)
         bt.addEventListener('click', function () { choose(b); });
         results.appendChild(bt);
       });
@@ -1041,10 +1043,8 @@
   function histLine(id) {
     if (!hist) { return ''; }
     var h = hist.by[id];
-    if (!h || (!h.l && !h.n)) { return 'Not sung yet'; }
-    var t = h.l ? 'Last sung ' + histNice(h.l) + ' (' + histAgo(histDays(h.l, hist.today)) + ')' : '';
-    if (h.n) { t += (t ? ' · ' : '') + 'Sung ' + h.n + (h.n === 1 ? ' time' : ' times'); }
-    return t;
+    if (!h || !h.l) { return 'Not sung yet'; }
+    return 'Last sung ' + histNice(h.l);   // the date only (never a singer or a key)
   }
   function lyListVisible() { return $('viewLyrics').style.display !== 'none' && $('lyListWrap').style.display !== 'none'; }
   function lyHistReady() {
