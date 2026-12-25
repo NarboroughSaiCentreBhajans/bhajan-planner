@@ -73,12 +73,35 @@
   .pvmask { position:absolute; inset:0; z-index:6; }
   .pvblack { position:absolute; inset:0; background:#000; z-index:5; display:none; }
   .pvblack.on { display:block; }
-  .pvhome { position:absolute; inset:0; background:#0E1A2B; color:#fff; z-index:4; display:none; flex-direction:column; align-items:center; justify-content:center; font-family:Georgia,"Times New Roman",serif; }
+  .pvhome { position:absolute; inset:0; background:#0E1A2B; color:#fff; z-index:4; display:none; flex-direction:column; align-items:center; justify-content:flex-start; font-family:Georgia,"Times New Roman",serif; padding:1.6% 2% 1.6%; text-align:center; }
   .pvhome.on { display:flex; }
-  .pvhome img { height:38%; width:auto; margin-bottom:4%; }
-  .pvhome div { font-size:28px; color:#F6C667; font-weight:700; }
-  .pv.next .pvhome div { font-size:18px; }
-  .pvhome small { font-size:12px; color:#9FB0C6; margin-top:3%; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .pvhome .homehead { flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:2.2%; white-space:nowrap; }
+  .pvhome .homehead img { height:11cqh; width:auto; }
+  .pvhome .t { font-size:6.4cqh; color:#F6C667; font-weight:700; line-height:1.05; }
+  .pvhome small { display:block; font-size:2.8cqh; color:#9FB0C6; margin-top:.4cqh; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .pvhome .homephoto { flex:1 1 auto; min-height:0; max-width:100%; object-fit:contain; margin-top:1.4%; border-radius:3px; }
+  .stage { container-type:size; }
+  .pvlib { position:absolute; inset:0; z-index:3; display:none; }
+  .pvlib.on { display:block; }
+  .libadd { background:#2a211a; border:1px solid #3b2f25; border-radius:12px; padding:10px 12px; margin:14px 0 4px; }
+  .libadd h2 { margin:0 0 6px; }
+  .librow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .librow input[type=search] { flex:1; min-width:200px; font:inherit; font-size:16px; padding:9px 10px; border-radius:8px; border:1px solid #6b5844; background:#fff; color:var(--ink); }
+  .libresults { display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:260px; overflow:auto; }
+  .libresults button { text-align:left; font:inherit; background:#332920; color:#f6efe6; border:1px solid #4a3c2f; border-radius:8px; padding:7px 10px; cursor:pointer; }
+  .libresults button:hover, .libresults button.sel { border-color:#f6c667; background:#3d3022; }
+  .libresults .f { color:#b9a894; font-size:12px; }
+  .libpick { display:flex; gap:14px; margin-top:10px; align-items:flex-start; flex-wrap:wrap; }
+  .libpick .pv { flex:0 1 380px; }
+  .libactions { flex:1 1 240px; display:flex; flex-direction:column; gap:8px; }
+  .libactions .btn { font-size:16px; padding:11px 14px; text-align:left; }
+  .libactions .btn small { display:block; font-weight:400; font-size:12px; opacity:.85; margin-top:2px; }
+  .added { display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+  .added .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#241d17; border:1px solid #3b2f25; border-radius:8px; padding:5px 8px; font-size:13px; }
+  .added .row.on { border-color:#f6c667; }
+  .added .row .lbl { flex:1; min-width:160px; }
+  .slides button.ins { background:#5a3d12; color:#ffd98a; border-color:#d9731a; min-width:30px; }
+  .slides button.ins.on { background:#f6c667; color:#2b2118; }
   .pvend { position:absolute; inset:0; display:none; align-items:center; justify-content:center; color:#888; font-size:14px; z-index:3; }
   .pvend.on { display:flex; }
   @media (max-width:760px) { .preview { gap:8px; } .pv { flex:1 1 60%; } .pv.next { flex:1 1 36%; } .pvhome div { font-size:18px; } .btn.fullscreen { width:100%; } }
@@ -132,7 +155,8 @@
         <div class="pvhead">Projector now <span id="pvNow" class="muted"></span></div>
         <div class="stage" id="pvStage">
           <iframe id="pvFrame" tabindex="-1" title="Preview of the projector" allow="encrypted-media" loading="eager"></iframe>
-          <div class="pvhome" id="pvHome"><img src="emblem.webp" alt="Sarva Dharma emblem"><div>Om Sri Sai Ram</div><small>Narborough Road Sai Centre</small></div>
+          <div class="pvhome" id="pvHome"><div class="homehead"><img src="emblem.webp" alt="Sarva Dharma emblem"><div><div class="t">Om Sri Sai Ram</div><small>Narborough Road Sai Centre</small></div></div><img class="homephoto" src="assets/home.jpg" alt="Swami in front of the Christmas stage"></div>
+          <div class="pvlib" id="pvLib"></div>
           <div class="pvblack" id="pvBlack"></div>
           <div class="pvmask"></div>
         </div>
@@ -141,7 +165,8 @@
         <div class="pvhead">Next: <span id="pvNextLabel" class="muted"></span></div>
         <div class="stage" id="pvNextStage">
           <iframe id="pvNextFrame" tabindex="-1" title="Preview of the next slide" allow="encrypted-media"></iframe>
-          <div class="pvhome" id="pvNextHome"><img src="emblem.webp" alt="Sarva Dharma emblem"><div>Om Sri Sai Ram</div></div>
+          <div class="pvhome" id="pvNextHome"><div class="homehead"><img src="emblem.webp" alt="Sarva Dharma emblem"><div><div class="t">Om Sri Sai Ram</div><small>Narborough Road Sai Centre</small></div></div><img class="homephoto" src="assets/home.jpg" alt=""></div>
+          <div class="pvlib" id="pvNextLib"></div>
           <div class="pvend" id="pvNextEnd">End of deck</div>
           <div class="pvmask"></div>
         </div>
@@ -157,6 +182,26 @@
       <button class="big aarti" type="button" data-cmd="aarti">Aarti<small>A</small></button>
       <button class="big swami" type="button" data-cmd="swami">Swami's bhajan<small>S - last bhajan (video)</small></button>
       <button class="big nav" type="button" id="focusNum">Bhajan number&hellip;<small>type the number, then Enter</small></button>
+    </div>
+
+    <div class="libadd" id="libAdd">
+      <h2>Add bhajan from library</h2>
+      <div class="librow">
+        <input type="search" id="libSearch" placeholder="Search bhajan title (any spelling)" autocomplete="off" aria-label="Add bhajan from library">
+      </div>
+      <div class="libresults" id="libResults"></div>
+      <div class="libpick" id="libPick" hidden>
+        <div class="pv">
+          <div class="pvhead">Slide preview <span id="libPickTitle" class="muted"></span></div>
+          <div class="stage" id="libPickStage"><div class="pvlib on" id="libPickView"></div></div>
+        </div>
+        <div class="libactions">
+          <button class="btn primary" type="button" id="libShowNow">Show now<small>Puts this slide straight onto the projector</small></button>
+          <button class="btn" type="button" id="libInsert">Insert after current slide<small>Adds it to the running order; Next reaches it</small></button>
+          <div class="small muted" id="libPickNote"></div>
+        </div>
+      </div>
+      <div class="added" id="libAdded"></div>
     </div>
 
     <h2>Bhajans</h2>
@@ -245,6 +290,7 @@
         items = its.map(function (x) { var b = S.bhajans[x.bhajanId] || {}; return { title: x.title || b.title || '', role: x.role || '', lyrics: b.lyrics || '', video: ytId(x.video) }; });
       }
       S.deck = deck; S.info = C.analyse(slides, items);
+      loadInserts();
       S.deckName = list ? niceDate(list.date) : 'Deck ' + deck.slice(0, 8) + '\u2026';
       try { localStorage.setItem('nrscSwitcherDeck', deck); } catch (e) { /* ignore */ }
       var notes = S.info.notes.slice();
@@ -254,6 +300,8 @@
       var saved = C.loadState();
       if (saved && saved.deck === deck) { st = saved; } else { st = { deck: deck, mode: 'home', slide: 1, black: false, label: 'Home screen' }; }
       st.deck = deck;
+      if (st.mode === 'lib' && !insById(st.ins)) { st.mode = 'slide'; st.lib = null; }
+      renderAdded();
       renderAll();
       push();
     }, function (e) {
@@ -261,10 +309,237 @@
     });
   }
 
+
+  // ---------- bhajans added from the library ----------
+  // Running order = the deck slides, plus library slides placed after a deck slide (or after the home screen, or after
+  // another added slide). Added slides live only in this browser (localStorage, per deck); the Google Slides deck is not changed.
+  // Position: { k: 'h' } home, { k: 'd', n } deck slide n, { k: 'i', id } added slide.
+  var INS_PREFIX = 'nrscSwitcherAdded:';
+  S.inserts = [];
+  function insKey() { return INS_PREFIX + (S.deck || ''); }
+  function loadInserts() {
+    S.inserts = [];
+    try { var a = JSON.parse(localStorage.getItem(insKey()) || '[]'); if (Array.isArray(a)) { S.inserts = a.filter(function (x) { return x && x.id && x.slide; }); } } catch (e) { /* ignore */ }
+  }
+  function saveInserts() { try { localStorage.setItem(insKey(), JSON.stringify(S.inserts)); } catch (e) { /* ignore */ } }
+  function anchorOf(p) { return p.k === 'h' ? 'h' : (p.k === 'd' ? 'd' + p.n : 'i' + p.id); }
+  function samePos(a, b) { return !!a && !!b && a.k === b.k && (a.k !== 'd' || a.n === b.n) && (a.k !== 'i' || a.id === b.id); }
+  function seq() {
+    var out = [], count = S.info ? S.info.count : 0, ins = S.inserts;
+    function kids(anchor) {
+      ins.forEach(function (x) { if (x.after === anchor) { out.push({ k: 'i', id: x.id }); kids('i' + x.id); } });
+    }
+    kids('h');
+    for (var n = 1; n <= count; n++) { out.push({ k: 'd', n: n }); kids('d' + n); }
+    return out;
+  }
+  function insById(id) { return S.inserts.filter(function (x) { return x.id === id; })[0] || null; }
+  function curPos() {
+    if (st.mode === 'home') { return { k: 'h' }; }
+    if (st.mode === 'lib') { return { k: 'i', id: st.ins }; }
+    return { k: 'd', n: st.slide || 1 };
+  }
+  function libLabel(x) {
+    if (!x) { return 'Added bhajan'; }
+    return 'Added: ' + x.slide.title + (x.slide.pages > 1 ? ' (' + x.slide.page + '/' + x.slide.pages + ')' : '');
+  }
+  function goPos(p) {
+    if (!S.info) { toast('Load a deck first'); return; }
+    if (p.k === 'h') { st.mode = 'home'; st.black = false; st.label = 'Home screen'; st.lib = null; st.ins = ''; push(); return; }
+    if (p.k === 'i') {
+      var x = insById(p.id);
+      if (!x) { return; }
+      st.mode = 'lib'; st.ins = x.id; st.lib = x.slide; st.black = false; st.label = libLabel(x);
+      push(); return;
+    }
+    st.lib = null; st.ins = '';
+    goSlide(p.n, labelForSlide(p.n));
+  }
+  function posLabel(p) {
+    if (!p) { return ''; }
+    if (p.k === 'h') { return 'Home screen'; }
+    if (p.k === 'i') { return libLabel(insById(p.id)); }
+    return labelForSlide(p.n);
+  }
+  function addLibrarySlides(pages, showNow) {
+    if (!S.info) { toast('Load a deck first'); return; }
+    if (!pages || !pages.length) { return; }
+    var anchor = anchorOf(curPos());
+    var firstIdx = S.inserts.length;
+    // put the new slides right after the current one, before any slides already added there
+    var at = S.inserts.length;
+    for (var i = 0; i < S.inserts.length; i++) { if (S.inserts[i].after === anchor) { at = i; break; } }
+    var group = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var made = [], prev = anchor;
+    pages.forEach(function (pg) {
+      var id = group + '_' + (made.length + 1);
+      made.push({ id: id, after: prev, group: group, slide: pg });
+      prev = 'i' + id;
+    });
+    S.inserts = S.inserts.slice(0, at).concat(made, S.inserts.slice(at));
+    saveInserts();
+    if (showNow) { goPos({ k: 'i', id: made[0].id }); toast('Showing ' + pages[0].title); }
+    else { push(); toast('Added after the current slide: ' + pages[0].title + '. Press Next to reach it.'); }
+    renderAdded();
+  }
+  function removeGroup(group) {
+    var gone = S.inserts.filter(function (x) { return x.group === group; });
+    if (!gone.length) { return; }
+    var ids = gone.map(function (x) { return x.id; });
+    var wasHere = st.mode === 'lib' && ids.indexOf(st.ins) >= 0;
+    var sq = seq(), idx = -1;
+    if (wasHere) { sq.forEach(function (p, i) { if (p.k === 'i' && p.id === st.ins && idx < 0) { idx = i; } }); }
+    // children anchored to a removed slide move to where the removed slide was attached
+    var anchorMap = {};
+    gone.forEach(function (x) { anchorMap['i' + x.id] = x.after; });
+    function resolve(a) { var guard = 0; while (anchorMap[a] !== undefined && guard++ < 100) { a = anchorMap[a]; } return a; }
+    S.inserts = S.inserts.filter(function (x) { return x.group !== group; });
+    S.inserts.forEach(function (x) { x.after = resolve(x.after); });
+    saveInserts();
+    if (wasHere) {
+      var before = null;
+      for (var j = idx - 1; j >= 0; j--) { if (!(sq[j].k === 'i' && ids.indexOf(sq[j].id) >= 0)) { before = sq[j]; break; } }
+      goPos(before || { k: 'h' });
+    } else { push(); }
+    renderAdded();
+  }
+  function clearAdded() {
+    if (!S.inserts.length) { return; }
+    var wasLib = st.mode === 'lib';
+    var back = st.slide || 1;
+    S.inserts = []; saveInserts();
+    if (wasLib) { st.mode = 'slide'; st.lib = null; st.ins = ''; st.label = labelForSlide(back); }
+    push(); renderAdded();
+  }
+  function whereAdded(x) {
+    // describe the deck slide an added slide follows
+    var a = x.after, guard = 0;
+    while (a.charAt(0) === 'i' && guard++ < 100) { var p = insById(a.slice(1)); if (!p) { break; } a = p.after; }
+    if (a === 'h') { return 'after the home screen'; }
+    return 'after slide ' + a.slice(1);
+  }
+  function renderAdded() {
+    var box = $('libAdded');
+    if (!box) { return; }
+    if (!S.inserts.length) { box.innerHTML = ''; return; }
+    var sq = seq(), groups = [], seen = {};
+    sq.forEach(function (p) {
+      if (p.k !== 'i') { return; }
+      var x = insById(p.id); if (!x || seen[x.group]) { return; }
+      seen[x.group] = true; groups.push(x);
+    });
+    var html = '<div class="small muted">Added from the library (kept on this device only; the Google Slides deck is not changed):</div>';
+    groups.forEach(function (x) {
+      var ids = S.inserts.filter(function (y) { return y.group === x.group; }).map(function (y) { return y.id; });
+      var on = !st.black && st.mode === 'lib' && ids.indexOf(st.ins) >= 0;
+      html += '<div class="row' + (on ? ' on' : '') + '"><span class="lbl"><b>' + esc(x.slide.title) + '</b> <span class="muted">' + esc(whereAdded(x)) + (x.slide.pages > 1 ? ', ' + x.slide.pages + ' slides' : '') + '</span></span>' +
+        '<button class="btn small" type="button" data-showins="' + esc(x.id) + '">Show</button>' +
+        '<button class="btn small" type="button" data-rmgroup="' + esc(x.group) + '">Remove</button></div>';
+    });
+    html += '<div><button class="btn small" type="button" id="libClearAll">Remove all added slides</button></div>';
+    box.innerHTML = html;
+  }
+
+  // library search: the same library.json and spelling-tolerant matching as the Lyrics tab on the members' site
+  var LIB = { items: null, loading: null, shards: {}, pick: null, pages: null };
+  function phonWord(w) {
+    w = w.replace(/x/g, 'ks').replace(/z/g, 'j').replace(/q/g, 'k').replace(/w/g, 'v');
+    w = w.replace(/([bcdgjkpstz])h/g, '$1');
+    w = w.replace(/c/g, 'k').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/y/g, 'i');
+    w = w.replace(/(.)\1+/g, '$1');
+    w = w.replace(/ri(?=[^aeiou])/g, 'r');
+    if (w.length > 3 && w.charAt(w.length - 1) === 'a') { w = w.slice(0, -1); }
+    return w;
+  }
+  function phon(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(phonWord).join(' '); }
+  function strip(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  function loadLibrary() {
+    if (LIB.items) { return Promise.resolve(LIB.items); }
+    if (!LIB.loading) {
+      LIB.loading = fetch('library.json').then(function (r) { return r.json(); }).then(function (j) {
+        LIB.items = (j.items || []).map(function (x) {
+          var b = Array.isArray(x) ? { id: x[0], title: x[1], first: x[2] || '' } : { id: x.id, title: x.t, first: x.f || '' };
+          b.nt = strip(b.title); b.nf = strip(b.first); b.pt = phon(b.title); b.pf = phon(b.first);
+          return b;
+        });
+        return LIB.items;
+      }, function () { LIB.loading = null; throw new Error('library'); });
+    }
+    return LIB.loading;
+  }
+  function libSearch(q, limit) {
+    var toks = strip(q).split(' ').filter(Boolean);
+    if (!toks.length || !LIB.items) { return []; }
+    var ptoks = phon(q).split(' ').filter(Boolean), full = toks.join(' '), pfull = ptoks.join(' ');
+    var out = [];
+    for (var i = 0; i < LIB.items.length; i++) {
+      var b = LIB.items[i], ok = true, score = 3, j;
+      // title first; the first line is also checked, because a bhajan is often known by its opening words
+      var all = b.nt + ' ' + b.nf;
+      for (j = 0; j < toks.length; j++) { if (all.indexOf(toks[j]) < 0) { ok = false; break; } }
+      if (ok) {
+        if (b.nt.indexOf(full) === 0) { score = 0; } else if (b.nt.indexOf(' ' + full) >= 0) { score = 1; } else if (b.nt.indexOf(full) >= 0) { score = 2; }
+        out.push([score, i]); continue;
+      }
+      var pall = b.pt + ' ' + b.pf, pns = pall.replace(/ /g, '');
+      ok = ptoks.length > 0;
+      for (j = 0; j < ptoks.length && ok; j++) { if (pall.indexOf(ptoks[j]) < 0 && !(ptoks[j].length >= 4 && pns.indexOf(ptoks[j]) >= 0)) { ok = false; } }
+      if (ok) { score = 4 + (b.pt.indexOf(pfull) === 0 ? 0 : (b.pt.indexOf(' ' + pfull) >= 0 ? 1 : (b.pt.indexOf(pfull) >= 0 ? 2 : 3))); out.push([score, i]); }
+    }
+    out.sort(function (a, c) { return a[0] - c[0] || a[1] - c[1]; });
+    return out.slice(0, limit).map(function (x) { return LIB.items[x[1]]; });
+  }
+  function loadLyrics(id) {
+    var m = /^b_([0-9a-f]{2})/i.exec(String(id || '')); if (!m) { return Promise.resolve(null); }
+    var k = m[1].toLowerCase();
+    if (!LIB.shards[k]) { LIB.shards[k] = fetch('lyrics/' + k + '.json').then(function (r) { return r.json(); }).catch(function () { delete LIB.shards[k]; return null; }); }
+    return LIB.shards[k].then(function (d) { return d && d[id] ? d[id] : null; });
+  }
+  var pickEl = null;
+  function showPick(b) {
+    LIB.pick = b; LIB.pages = null;
+    $('libPick').hidden = false;
+    $('libPickTitle').textContent = '- ' + b.title;
+    $('libPickNote').textContent = 'Loading the lyrics\u2026';
+    loadLyrics(b.id).then(function (ly) {
+      if (LIB.pick !== b) { return; }
+      var lyrics = ly ? ly[0] : (b.first || b.title), meaning = ly ? (ly[1] || '') : '';
+      var pages = C.libPaginate(b.title, lyrics, meaning);
+      if (LIB.pick !== b) { return; }
+      LIB.pages = pages;
+      var view = $('libPickView');
+      if (!pickEl) { pickEl = C.libSlideEl(pages[0]); view.appendChild(pickEl); } else { C.fillLibSlide(pickEl, pages[0]); }
+      C.layoutLibSlide(pickEl);
+      $('libPickNote').textContent = (ly ? '' : 'No lyrics found in the library, so the slide shows the title. ') + (pages.length > 1 ? 'Long bhajan: it is split over ' + pages.length + ' slides.' : '');
+    });
+  }
+  function renderLibResults() {
+    var q = $('libSearch').value, box = $('libResults');
+    if (!strip(q)) { box.innerHTML = ''; return; }
+    loadLibrary().then(function () {
+      if ($('libSearch').value !== q) { return; }
+      var hits = libSearch(q, 12);
+      box.innerHTML = hits.length ? hits.map(function (b) {
+        return '<button type="button" data-lib="' + esc(b.id) + '"' + (LIB.pick && LIB.pick.id === b.id ? ' class="sel"' : '') + '>' + esc(b.title) + (b.first && strip(b.first) !== strip(b.title) ? ' <span class="f">- ' + esc(b.first) + '</span>' : '') + '</button>';
+      }).join('') : '<p class="muted small">No bhajan found for "' + esc(q) + '".</p>';
+    }, function () { box.innerHTML = '<p class="muted small">Could not load the bhajan library. Check the internet connection.</p>'; });
+  }
+  $('libSearch').addEventListener('input', renderLibResults);
+  $('libSearch').addEventListener('focus', function () { loadLibrary().catch(function () { /* shown when searching */ }); });
+  $('libSearch').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); var first = $('libResults').querySelector('button[data-lib]'); if (first) { first.click(); } }
+    if (e.key === 'Escape') { $('libSearch').value = ''; renderLibResults(); }
+  });
+  $('libShowNow').addEventListener('click', function () { if (LIB.pages) { addLibrarySlides(LIB.pages, true); } });
+  $('libInsert').addEventListener('click', function () { if (LIB.pages) { addLibrarySlides(LIB.pages, false); } });
+
   // ---------- state ----------
   function push() {
     var sl = S.info && S.info.slides[st.slide - 1];
-    st.video = !!(sl && sl.video);            // the projector lets clicks through only on a video slide
+    st.video = st.mode === 'slide' && !!(sl && sl.video);            // the projector lets clicks through only on a video slide
+    if (st.mode === 'lib') { var ix = insById(st.ins); if (ix) { st.lib = ix.slide; } else { st.mode = 'slide'; st.lib = null; } }
+    else { st.lib = null; }
+    st.inserts = S.inserts.map(function (x) { return x.id; });
     st.count = S.info ? S.info.count : 0;
     C.saveState(st); ch.send({ type: 'state', state: st }); renderAll();
   }
@@ -272,6 +547,7 @@
   function goSlide(n, label, mode) {
     if (!S.info) { toast('Load a deck first'); return; }
     n = Math.max(1, Math.min(S.info.count, n));
+    st.lib = null; st.ins = '';
     st.mode = mode || 'slide'; st.slide = n; st.black = false; st.label = label || ('Slide ' + n);
     push();
   }
@@ -291,24 +567,31 @@
     if (!S.info) { return; }
     var b = S.info.bhajans[k - 1];
     if (!b) { toast('There is no bhajan ' + k); return; }
+    st.lib = null; st.ins = '';
     goSlide(b.slide, (b.swami ? "Swami's bhajan: " : 'Bhajan ' + b.num + ': ') + b.title);
   }
   function cmd(c) {
     var info = S.info;
     if (c === 'black') { if (!info) { toast('Load a deck first'); return; } st.black = !st.black; push(); return; }
     if (!info) { toast('Load a deck first'); return; }
-    if (c === 'home') { st.mode = 'home'; st.black = false; st.label = 'Home screen'; push(); return; }
+    if (c === 'home') { st.mode = 'home'; st.black = false; st.label = 'Home screen'; st.lib = null; st.ins = ''; push(); return; }
     if (c === 'gayatri') { goSlide(info.gayatri, 'Gayatri Mantra'); return; }
     if (c === 'aarti') { if (info.aarti) { goSlide(info.aarti, 'Aarti'); } else { toast('Aarti slide not found'); } return; }
     if (c === 'swami') { if (info.swami) { var b = info.bhajans[info.bhajans.length - 1]; goSlide(info.swami, "Swami's bhajan" + (b ? ': ' + b.title : '')); } else { toast("Swami's bhajan not found"); } return; }
     if (c === 'next' || c === 'prev') {
       var d = c === 'next' ? 1 : -1;
       if (st.black) { st.black = false; push(); return; }          // leaving black returns to what was showing
-      if (st.mode === 'home') { if (d > 0) { goSlide(1, labelForSlide(1)); } return; }
-      var n = st.slide + d;
-      if (n < 1) { cmd('home'); return; }
-      if (n > info.count) { return; }
-      goSlide(n, labelForSlide(n));
+      var sq = seq(), here = curPos(), idx = -1;
+      sq.forEach(function (p, i) { if (samePos(p, here)) { idx = i; } });
+      if (st.mode === 'home') { if (d > 0 && sq.length) { goPos(sq[0]); } return; }
+      if (idx < 0) {   // an added slide that was removed: carry on from the deck slide it followed
+        idx = 0;
+        sq.forEach(function (p, i) { if (p.k === 'd' && p.n <= (st.slide || 1)) { idx = i; } });
+      }
+      var j = idx + d;
+      if (j < 0) { cmd('home'); return; }
+      if (j >= sq.length) { return; }
+      goPos(sq[j]);
     }
   }
 
@@ -316,6 +599,7 @@
   function currentLabel() {
     if (st.black) { return 'Black screen'; }
     if (st.mode === 'home') { return 'Home screen'; }
+    if (st.mode === 'lib') { return libLabel(insById(st.ins)) || st.label || 'Added bhajan'; }
     return st.label || ('Slide ' + st.slide);
   }
   function renderAll() {
@@ -333,11 +617,19 @@
       $('slideCount').textContent = '(' + info.count + ')';
       var marks = {}; marks[info.gayatri] = 'G'; if (info.aarti) { marks[info.aarti] = 'A'; }
       var html = '';
-      for (var n = 1; n <= info.count; n++) {
+      seq().forEach(function (p) {
+        if (p.k === 'i') {
+          var x = insById(p.id);
+          var on3 = !st.black && st.mode === 'lib' && st.ins === p.id;
+          html += '<button type="button" data-ins="' + esc(p.id) + '" class="ins ' + (on3 ? 'on' : '') + '" title="' + esc(libLabel(x)) + '">+</button>';
+          return;
+        }
+        var n = p.n;
         var on2 = !st.black && st.mode === 'slide' && st.slide === n;
         html += '<button type="button" data-s="' + n + '" class="' + (on2 ? 'on ' : '') + (marks[n] ? 'mark' : '') + '" title="' + esc(labelForSlide(n)) + '">' + n + '</button>';
-      }
+      });
       $('slides').innerHTML = html;
+      renderAdded();
       document.querySelector('[data-cmd=gayatri]').classList.toggle('on', !st.black && st.mode === 'slide' && st.slide === info.gayatri);
       document.querySelector('[data-cmd=aarti]').classList.toggle('on', !st.black && st.mode === 'slide' && st.slide === info.aarti);
       document.querySelector('[data-cmd=swami]').classList.toggle('on', !st.black && st.mode === 'slide' && !!info.swami && st.slide === info.swami);
@@ -463,10 +755,23 @@
   function nextOf() {
     var info = S.info;
     if (!info) { return null; }
-    if (st.mode === 'home') { return { n: 1 }; }
-    if (st.slide >= info.count) { return { end: true }; }
-    return { n: st.slide + 1 };
+    var sq = seq(), here = curPos(), idx = -1;
+    sq.forEach(function (p, i) { if (samePos(p, here)) { idx = i; } });
+    if (st.mode === 'home') { return sq.length ? sq[0] : null; }
+    if (idx < 0) { return { end: true }; }
+    if (idx + 1 >= sq.length) { return { end: true }; }
+    return sq[idx + 1];
   }
+  var libViews = {};
+  function libView(hostId, slide) {
+    var host = $(hostId);
+    host.classList.add('on');
+    if (!libViews[hostId]) { libViews[hostId] = C.libSlideEl(slide); host.appendChild(libViews[hostId]); }
+    else if (libViews[hostId]._key !== C.libKey(slide)) { C.fillLibSlide(libViews[hostId], slide); }
+    libViews[hostId]._key = C.libKey(slide);
+    C.layoutLibSlide(libViews[hostId]);
+  }
+  function libHide(hostId) { $(hostId).classList.remove('on'); }
   function updatePreview() {
     var deck = st.deck || S.deck;
     var nowTxt = currentLabel();
@@ -474,14 +779,18 @@
     $('pvBlack').classList.toggle('on', !!st.black);
     var home = !st.black && (st.mode === 'home' || !deck);
     $('pvHome').classList.toggle('on', home);
-    if (!st.black && !home && deck) { pvShow('pvFrame', deck, st.slide || 1); } else { pvClear('pvFrame'); }
+    var libNow = !st.black && !home && st.mode === 'lib' && st.lib;
+    if (libNow) { libView('pvLib', st.lib); pvClear('pvFrame'); }
+    else { libHide('pvLib'); if (!st.black && !home && deck) { pvShow('pvFrame', deck, st.slide || 1); } else { pvClear('pvFrame'); } }
     // next slide
     var nx = nextOf();
     $('pvNextEnd').classList.toggle('on', !!(nx && nx.end));
     $('pvNextHome').classList.remove('on');
-    if (!nx || !deck) { pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
-    if (nx.end) { pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
-    $('pvNextLabel').textContent = labelForSlide(nx.n).replace(/^Slide /, 'slide ');
+    if (!nx || !deck) { libHide('pvNextLib'); pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
+    if (nx.end) { libHide('pvNextLib'); pvClear('pvNextFrame'); $('pvNextLabel').textContent = ''; return; }
+    $('pvNextLabel').textContent = posLabel(nx).replace(/^Slide /, 'slide ');
+    if (nx.k === 'i') { var xi = insById(nx.id); libView('pvNextLib', xi ? xi.slide : null); pvClear('pvNextFrame'); return; }
+    libHide('pvNextLib');
     pvShow('pvNextFrame', deck, nx.n);
   }
   function schedulePreview() { clearTimeout(PV.timer); PV.timer = setTimeout(updatePreview, 250); }
@@ -531,6 +840,13 @@
     if (b.dataset.cmd) { cmd(b.dataset.cmd); }
     else if (b.dataset.b) { bhajan(+b.dataset.b); }
     else if (b.dataset.s) { var n = +b.dataset.s; goSlide(n, labelForSlide(n)); }
+    else if (b.dataset.ins || b.dataset.showins) { goPos({ k: 'i', id: b.dataset.ins || b.dataset.showins }); }
+    else if (b.dataset.rmgroup) { removeGroup(b.dataset.rmgroup); }
+    else if (b.id === 'libClearAll') { clearAdded(); }
+    else if (b.dataset.lib) {
+      var bb = (LIB.items || []).filter(function (x) { return x.id === b.dataset.lib; })[0];
+      if (bb) { showPick(bb); renderLibResults(); }
+    }
   });
 
   // resume admin sign-in within the same tab

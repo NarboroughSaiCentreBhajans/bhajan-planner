@@ -16,13 +16,17 @@
   #shield.off { display:none; }
   #black { position:absolute; inset:0; background:#000; display:none; z-index:5; }
   #black.on { display:block; }
-  #home { position:absolute; inset:0; background:#0E1A2B; color:#fff; display:none; z-index:4; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-family:Georgia,"Times New Roman",serif; }
+  #home { position:absolute; inset:0; background:#0E1A2B; color:#fff; display:none; z-index:4; align-items:center; justify-content:flex-start; flex-direction:column; text-align:center; font-family:Georgia,"Times New Roman",serif; padding:1.6vh 2vw 1.6vh; }
   #home.on { display:flex; }
-  #home img { height:34vh; width:auto; margin-bottom:4vh; }
-  #home .t { font-size:9vh; color:#F6C667; font-weight:700; }
-  #home .s { font-size:4vh; color:#9FB0C6; margin-top:3vh; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  #home .homehead { flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:2.2vh; white-space:nowrap; }
+  #home .homehead img { height:11vh; width:auto; }
+  #home .t { font-size:6.4vh; color:#F6C667; font-weight:700; line-height:1.05; }
+  #home .s { font-size:2.8vh; color:#9FB0C6; margin-top:.4vh; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  #home .homephoto { flex:1 1 auto; min-height:0; max-width:100%; width:auto; height:auto; object-fit:contain; margin-top:1.4vh; border-radius:.6vh; box-shadow:0 0 3vh rgba(0,0,0,.6); }
   #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font: 3vh -apple-system,"Segoe UI",Roboto,Arial,sans-serif; text-align:center; padding:5vw; z-index:3; }
   #msg.gone { display:none; }
+  #libHost { position:absolute; inset:0; z-index:3; display:none; }
+  #libHost.on { display:block; }
   #fsHint { position:absolute; left:50%; bottom:5vh; transform:translateX(-50%); z-index:9; font:600 2.6vh -apple-system,"Segoe UI",Roboto,Arial,sans-serif; padding:1.4vh 2.4vh; border-radius:1.2vh; background:rgba(20,20,20,.88); color:#fff; border:1px solid #666; cursor:default; }
 </style>
 </head>
@@ -34,7 +38,8 @@
   <iframe id="p1" class="pre" tabindex="-1" aria-hidden="true" title="Preload"></iframe>
 </div>
 <div id="shield" title=""></div>
-<div id="home"><img src="emblem.webp" alt="Sarva Dharma emblem"><div class="t">Om Sri Sai Ram</div><div class="s">Narborough Road Sai Centre</div></div>
+<div id="home"><div class="homehead"><img src="emblem.webp" alt="Sarva Dharma emblem"><div><div class="t">Om Sri Sai Ram</div><div class="s">Narborough Road Sai Centre</div></div></div><img class="homephoto" src="assets/home.jpg" alt="Swami in front of the Christmas stage"></div>
+<div id="libHost"></div>
 <div id="black"></div>
 <div id="msg">Projector screen<br>Waiting for the switcher&hellip;<br><small>Open this window from the switcher page.</small></div>
 <div id="fsHint" hidden>To make this window full screen, click here and press <b>F</b></div>
@@ -110,7 +115,7 @@
   var preloadTimer = null;
   function schedulePreload() { clearTimeout(preloadTimer); preloadTimer = setTimeout(doPreload, 700); }
   function doPreload() {
-    if (!st.deck || st.mode !== 'slide' || st.black || pendingKey) { return; }
+    if (!st.deck || st.mode !== 'slide' || st.black || pendingKey) { return; }   // library slides are drawn locally
     var want = [st.slide + 1, st.slide - 1].filter(function (n) { return n >= 1 && (!st.count || n <= st.count); }).map(function (n) { return key(st.deck, n); });
     var free = pre.filter(function (f) { return want.indexOf(f.dataset.key) < 0; });
     want.forEach(function (k) {
@@ -133,9 +138,19 @@
     shield.classList.toggle('off', video);
   }
 
+  var libHost = document.getElementById('libHost'), libEl = null, libShown = '';
+  function showLib(slide) {
+    var k = C.libKey(slide);
+    if (!libEl) { libEl = C.libSlideEl(slide); libHost.appendChild(libEl); libShown = k; }
+    else if (libShown !== k) { C.fillLibSlide(libEl, slide); libShown = k; }
+    libHost.classList.add('on');
+    frames.forEach(function (f) { f.classList.remove('on'); });
+  }
+  function hideLib() { libHost.classList.remove('on'); }
+
   function render() {
     var hasDeck = !!st.deck;
-    msg.classList.toggle('gone', hasDeck || st.mode === 'home');
+    msg.classList.toggle('gone', hasDeck || st.mode === 'home' || st.mode === 'lib');
     black.classList.toggle('on', !!st.black);
     if (st.black) {
       // black screen: unload the slides too, so a video (Swami's bhajan) stops playing and its sound stops
@@ -144,6 +159,13 @@
       clearPreload();
     }
     updateShield();
+    if (st.mode === 'lib' && st.lib) {
+      home.classList.remove('on');
+      if (st.black) { hideLib(); return; }
+      showLib(st.lib);
+      return;
+    }
+    hideLib();
     if (st.mode === 'home' || !hasDeck) {
       home.classList.add('on');
       return;
@@ -158,7 +180,7 @@
 
   function apply(s) {
     if (!s) { return; }
-    st = { deck: s.deck || '', mode: s.mode || 'home', slide: Number(s.slide) || 1, black: !!s.black, label: s.label || '', video: !!s.video, count: Number(s.count) || 0 };
+    st = { deck: s.deck || '', mode: s.mode || 'home', slide: Number(s.slide) || 1, black: !!s.black, label: s.label || '', video: !!s.video, count: Number(s.count) || 0, lib: s.mode === 'lib' && s.lib ? s.lib : null };
     render();
     report();
   }

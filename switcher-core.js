@@ -206,5 +206,147 @@
     return 'https://docs.google.com/presentation/d/' + deck + '/embed?rm=minimal&slide=' + Math.max(1, n | 0);
   }
 
-  root.SwitcherCore = { unzip: unzip, deckIdFrom: deckIdFrom, fetchDeck: fetchDeck, readSlides: readSlides, analyse: analyse, channel: channel, saveState: saveState, loadState: loadState, embedUrl: embedUrl, norm: norm };
+
+  // ---------- slides made from the bhajan library (added in the switcher, shown on the projector) ----------
+  // Same look as the weekly deck's bhajan slides: #555555 background, white bold Georgia, centred, 115% line spacing,
+  // slight letter spacing and shadow, the two emblems at the top right (assets/slide-emblems.png). No key, singer, footer or slide number.
+  var LIB_CSS = '' +
+    '.nrsc-lib{position:absolute;inset:0;overflow:hidden;background:#555;z-index:3;container-type:size;}' +
+    '.nrsc-lib .ls{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;background:#555;color:#fff;font-family:Georgia,"Times New Roman",serif;overflow:hidden;}' +
+    '.nrsc-lib .ls-emb{position:absolute;left:808.33px;top:0;width:151.67px;height:79px;}' +
+    '.nrsc-lib .ls-title{font-weight:700;line-height:1.15;letter-spacing:.075em;text-align:center;width:100%;color:#fff;text-shadow:0 1.5px 4.5px rgba(0,0,0,.5);}' +
+    '.nrsc-lib .ls-body{position:absolute;left:16px;right:16px;top:80px;bottom:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;}' +
+    '.nrsc-lib .ls-ly{font-weight:700;line-height:1.15;letter-spacing:.075em;text-shadow:0 1.5px 4.5px rgba(0,0,0,.5);width:100%;}' +
+    '.nrsc-lib .ls-ly div{white-space:pre-wrap;}' +
+    '.nrsc-lib .ls-mean{font-weight:400;line-height:1.15;width:92%;margin-top:.9em;}';
+  var libCssDone = false;
+  function libCss() {
+    if (libCssDone) { return; }
+    libCssDone = true;
+    var st = document.createElement('style'); st.textContent = LIB_CSS; document.head.appendChild(st);
+  }
+  function cleanText(s) {
+    // no Om symbol in any text (the word "Om" is fine)
+    return String(s == null ? '' : s).replace(/\u0950|\u0BD0|\u0AD0|\u0A74|\u1F549\uFE0F?/g, 'Om');
+  }
+  function lyricLines(text) {
+    return cleanText(text).replace(/\r/g, '').split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  }
+  function normLine(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ''); }
+
+  function libSlideEl(slide) {
+    libCss();
+    var box = document.createElement('div');
+    box.className = 'nrsc-lib';
+    var ls = document.createElement('div'); ls.className = 'ls';
+    var emb = document.createElement('img'); emb.className = 'ls-emb'; emb.src = 'assets/slide-emblems.png'; emb.alt = '';
+    var ti = document.createElement('div'); ti.className = 'ls-title';
+    var body = document.createElement('div'); body.className = 'ls-body';
+    var ly = document.createElement('div'); ly.className = 'ls-ly';
+    ls.appendChild(emb); ls.appendChild(body); body.appendChild(ti); body.appendChild(ly);
+    box.appendChild(ls);
+    fillLibSlide(box, slide);
+    if (root.SwitcherCore_observe) { root.SwitcherCore_observe(box); }
+    return box;
+  }
+  function fillLibSlide(box, slide) {
+    slide = slide || {};
+    var ti = box.querySelector('.ls-title'), body = box.querySelector('.ls-body'), ly = box.querySelector('.ls-ly');
+    var old = box.querySelector('.ls-mean'); if (old) { old.remove(); }
+    var title = cleanText(slide.title || '');
+    if (slide.pages > 1 && slide.page > 1) { title = ''; }
+    ti.textContent = title;
+    ti.style.display = title ? '' : 'none';
+    ti.style.marginBottom = '0';
+    ti.style.fontSize = '30px';
+    ly.textContent = '';
+    (slide.lines || []).forEach(function (l) { var d = document.createElement('div'); d.textContent = cleanText(l); ly.appendChild(d); });
+    if (slide.meaning) {
+      var m = document.createElement('div'); m.className = 'ls-mean'; m.textContent = cleanText(slide.meaning); body.appendChild(m);
+    }
+    box._slide = slide;
+    layoutLibSlide(box);
+  }
+  function scaleLib(box) {
+    var ls = box.querySelector('.ls');
+    var w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) { return; }
+    var s = Math.min(w / 960, h / 540);
+    ls.style.transform = 'scale(' + s + ')';
+    ls.style.left = ((w - 960 * s) / 2) + 'px';
+    ls.style.top = ((h - 540 * s) / 2) + 'px';
+  }
+  function layoutLibSlide(box) {
+    if (!box.querySelector('.ls')) { return; }
+    scaleLib(box);
+    var ti = box.querySelector('.ls-title'), body = box.querySelector('.ls-body'), ly = box.querySelector('.ls-ly'), m = box.querySelector('.ls-mean');
+    var H = body.clientHeight, W = body.clientWidth;
+    function fits(size) {
+      ly.style.fontSize = size + 'px';
+      ti.style.fontSize = size + 'px';
+      if (m) { m.style.fontSize = Math.max(11, Math.round(size * 0.58)) + 'px'; }
+      if (ti.scrollWidth > W + 1) { return false; }
+      for (var i = 0; i < ly.children.length; i++) { if (ly.children[i].scrollWidth > W + 1) { return false; } }
+      return body.scrollHeight <= H + 1;
+    }
+    var hi = 46, lo = 7, best = lo;
+    if (fits(hi)) { best = hi; }
+    else {
+      while (hi - lo > 0.5) { var mid = (hi + lo) / 2; if (fits(mid)) { lo = mid; } else { hi = mid; } }
+      best = lo;
+    }
+    fits(best);
+    ly.style.fontSize = (Math.floor(best * 10) / 10) + 'px';
+    if (m) { m.style.fontSize = Math.max(11, Math.round(best * 0.58)) + 'px'; }
+    box._size = best;
+  }
+  // Split a bhajan into as few slides as possible while keeping the lyrics at a readable size.
+  var measureBox = null;
+  function libPaginate(title, lyrics, meaning) {
+    libCss();
+    if (!measureBox) {
+      measureBox = document.createElement('div');
+      measureBox.style.cssText = 'position:fixed;left:-20000px;top:0;width:960px;height:540px;visibility:hidden;';
+      document.body.appendChild(measureBox);
+    }
+    function trial(ls, mean, pages) {
+      measureBox.textContent = '';
+      var el = libSlideEl({ title: title, lines: ls, meaning: mean || '', page: 1, pages: pages || 1 });
+      measureBox.appendChild(el);
+      layoutLibSlide(el);
+      return el._size;
+    }
+    var lines = lyricLines(lyrics);
+    title = cleanText(title || '').trim();
+    if (lines.length > 1 && normLine(lines[0]) === normLine(title)) { lines = lines.slice(1); }
+    meaning = cleanText(meaning || '').replace(/\s+/g, ' ').trim();
+    var MIN = 25;
+    var pages = [];
+    if (!lines.length) { pages = [[]]; }
+    else if (trial(lines, meaning, 1) >= MIN) { pages = [lines]; }
+    else if (trial(lines, '', 1) >= MIN) { pages = [lines]; meaning = ''; }
+    else {
+      meaning = '';
+      var rest = lines.slice();
+      while (rest.length) {
+        var take = 1;
+        while (take < rest.length && trial(rest.slice(0, take + 1), '', 2) >= MIN) { take++; }
+        pages.push(rest.slice(0, take));
+        rest = rest.slice(take);
+      }
+      var k = pages.length, per = Math.ceil(lines.length / k), even = [];
+      for (var i = 0; i < lines.length; i += per) { even.push(lines.slice(i, i + per)); }
+      if (even.length === k && even.every(function (p) { return trial(p, '', even.length) >= MIN - 2; })) { pages = even; }
+    }
+    measureBox.textContent = '';
+    return pages.map(function (p, i) { return { title: title, lines: p, meaning: pages.length === 1 ? meaning : '', page: i + 1, pages: pages.length }; });
+  }
+  function libKey(slide) { return slide ? JSON.stringify([slide.title, slide.lines, slide.meaning || '', slide.page, slide.pages]) : ''; }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { if (e.target.classList && e.target.classList.contains('nrsc-lib')) { layoutLibSlide(e.target); } }); });
+    root.SwitcherCore_observe = function (box) { ro.observe(box); };
+  }
+
+  root.SwitcherCore = { libSlideEl: libSlideEl, fillLibSlide: fillLibSlide, layoutLibSlide: layoutLibSlide, libPaginate: libPaginate, libKey: libKey, lyricLines: lyricLines, unzip: unzip, deckIdFrom: deckIdFrom, fetchDeck: fetchDeck, readSlides: readSlides, analyse: analyse, channel: channel, saveState: saveState, loadState: loadState, embedUrl: embedUrl, norm: norm };
 })(window);
