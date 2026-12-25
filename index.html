@@ -159,6 +159,25 @@
   .recbtns .play { background:var(--saffron); color:#fff; } .recbtns .openl { background:#fff; color:var(--saffron-dark); border:1px solid var(--saffron); }
   .recframe { width:100%; border:0; border-radius:10px; margin-top:10px; background:#f3ece0; display:block; }
   .recframe.yt { aspect-ratio:16/9; height:auto; } .recframe.dr { height:260px; }
+  .recmode { display:flex; gap:0; margin-top:10px; border:1px solid var(--saffron); border-radius:10px; overflow:hidden; }
+  .recmode button { flex:1 1 50%; width:auto; margin:0; padding:10px 6px; font-size:14px; font-weight:700; border:0; border-radius:0; background:#fff; color:var(--saffron-dark); }
+  .recmode button + button { border-left:1px solid var(--saffron); }
+  .recmode button.on { background:var(--saffron); color:#fff; }
+  .recwhole .recbtns { margin-top:10px; }
+  .recclips { list-style:none; margin:10px 0 0; padding:0; }
+  .rcl { border:1px solid var(--line); border-radius:10px; padding:8px 8px 8px 10px; margin-bottom:8px; background:#fffdf9; }
+  .rcl.on { border-color:var(--saffron); background:#fff6ea; }
+  .rcltop { display:flex; align-items:center; gap:10px; }
+  .rclno { flex:0 0 auto; min-width:28px; height:28px; border-radius:999px; background:#fff0d6; color:var(--saffron-dark); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; }
+  .rcltxt { flex:1 1 auto; min-width:0; cursor:pointer; }
+  .rcltitle { font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+  .rclsinger { color:var(--muted); font-size:13px; margin-top:1px; }
+  .rclplay { flex:0 0 auto; width:46px; height:46px; margin:0; padding:0; border-radius:999px; background:var(--saffron); color:#fff; font-size:16px; font-weight:700; border:0; }
+  .rclplay:disabled { opacity:.8; font-size:12px; }
+  .rcl audio { width:100%; height:36px; margin-top:8px; display:block; }
+  .rclerr { color:#9b2118; font-size:13px; }
+  .rclerr:empty { display:none; }
+  .recsoon { color:var(--muted); font-size:13px; font-style:italic; margin-top:8px; }
   /* My bhajans + practice stars */
   .mbwho { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .mbwho .link { margin-top:0; white-space:nowrap; }
@@ -1476,7 +1495,7 @@
       .then(function () { mbBusy = false; $('mbGo').disabled = false; if (!mbWho) { $('mbGo').textContent = mbMode === 'up' ? 'Sign up' : 'Sign in'; } });
   });
 
-  // ----- Past recordings: one recording per Thursday, uploaded by the coordinator (never members' own submissions). Server action: publicRecordings (date, title, url, embed). -----
+  // ----- Past recordings: one recording per Thursday, uploaded by the coordinator (never members' own submissions). Server action: publicRecordings (date, title, url, embed, clips). -----
   var baseSetView = setView;   // the page's own tab switcher; asking it for an unknown view simply hides the other views and lights the matching tab button
   setView = function (v) {
     $('viewRecordings').style.display = 'none';
@@ -1488,12 +1507,75 @@
     var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), sp = SPECIAL_DATES[ymd.slice(5)];
     return t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + (sp ? ' \u2013 ' + sp : '');
   }
-  function recStopAll() { Array.prototype.forEach.call(document.querySelectorAll('#recItems .recframe'), function (f) { f.parentNode.removeChild(f); }); Array.prototype.forEach.call(document.querySelectorAll('#recItems .play'), function (b) { b.textContent = '\u25B6 Play'; b.setAttribute('data-on', ''); }); }
+  function recStopAll(except) {
+    Array.prototype.forEach.call(document.querySelectorAll('#recItems .recframe'), function (f) { f.parentNode.removeChild(f); });
+    Array.prototype.forEach.call(document.querySelectorAll('#recItems .play'), function (b) { b.textContent = '\u25B6 Play'; b.setAttribute('data-on', ''); });
+    Array.prototype.forEach.call(document.querySelectorAll('#recItems audio'), function (a) { if (a !== except) { try { a.pause(); } catch (e) { /* ignore */ } } });
+  }
+  // "Bhajan by bhajan": the approved cut clips of that Thursday (server: publicRecordings gives id, order, title, singer as "Ketan G";
+  // publicClip streams one clip in chunks). Pending clips are never sent by the server. Older pages/servers simply have no clips list.
+  var recClipCache = {};
+  function recFetchClip(id, onProg) {
+    if (recClipCache[id]) { return Promise.resolve(recClipCache[id]); }
+    var chunks = [], mime = 'audio/mp4';
+    function next(offset) {
+      return call('publicClip', [{ id: id, offset: offset, length: 1536 * 1024 }]).then(function (r) {
+        if (r.mime) { mime = r.mime; }
+        if (r.b64) {
+          var bin = atob(r.b64), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+          chunks.push(arr);
+        }
+        if (onProg && r.size) { onProg(Math.min(99, Math.round((r.nextOffset || 0) * 100 / r.size))); }
+        if (r.done || !r.b64 || (r.size && r.nextOffset >= r.size)) {
+          var item = { url: URL.createObjectURL(new Blob(chunks, { type: mime })) };
+          recClipCache[id] = item;
+          return item;
+        }
+        return next(r.nextOffset);
+      });
+    }
+    return next(0);
+  }
+  function recClipRow(c, list, idx) {
+    var row = el('li', 'rcl'), top = el('div', 'rcltop');
+    top.appendChild(el('span', 'rclno', String(c.order || idx + 1)));
+    var txt = el('div', 'rcltxt');
+    txt.appendChild(el('div', 'rcltitle', c.title || 'Bhajan'));
+    if (c.singer) { txt.appendChild(el('div', 'rclsinger', c.singer)); }
+    top.appendChild(txt);
+    var btn = el('button', 'rclplay', '\u25B6'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play ' + (c.title || 'this bhajan'));
+    top.appendChild(btn);
+    row.appendChild(top);
+    var err = el('div', 'rclerr'); row.appendChild(err);
+    function start() {
+      var au = row.querySelector('audio');
+      if (au) { recStopAll(au); if (au.paused) { au.play().catch(function () {}); } else { au.pause(); } return; }
+      btn.disabled = true; btn.textContent = '...'; err.textContent = '';
+      recFetchClip(c.id, function (pct) { btn.textContent = pct + '%'; }).then(function (item) {
+        btn.disabled = false; btn.textContent = '\u275A\u275A';
+        var a = document.createElement('audio'); a.controls = true; a.preload = 'auto'; a.src = item.url;
+        a.addEventListener('play', function () { recStopAll(a); btn.textContent = '\u275A\u275A'; row.classList.add('on'); });
+        a.addEventListener('pause', function () { btn.textContent = '\u25B6'; row.classList.remove('on'); });
+        a.addEventListener('ended', function () { btn.textContent = '\u25B6'; row.classList.remove('on'); });
+        row.appendChild(a);
+        recStopAll(a);
+        a.play().catch(function () { btn.textContent = '\u25B6'; });
+      }, function (e) {
+        btn.disabled = false; btn.textContent = '\u25B6';
+        err.textContent = (e && e.message && e.message !== 'Failed') ? e.message : "Sorry, that bhajan couldn't be loaded. Please try again.";
+      });
+    }
+    btn.addEventListener('click', start);
+    txt.addEventListener('click', start);
+    return row;
+  }
   function recItem(r) {
     var d = el('div', 'recitem');
     d.appendChild(el('div', 'recdate', recNice(r.date)));
     if (r.title) { d.appendChild(el('div', 'rectitle', r.title)); }
-    var bar = el('div', 'recbtns'), okUrl = /^https:\/\//i.test(r.url || ''), emb = r.embed || '';
+    var clips = Array.isArray(r.clips) ? r.clips.filter(function (c) { return c && c.id; }) : null;
+    var whole = el('div', 'recwhole'), bar = el('div', 'recbtns'), okUrl = /^https:\/\//i.test(r.url || ''), emb = r.embed || '';
     var isDrive = emb.indexOf('https://drive.google.com/file/d/') === 0, isYt = emb.indexOf('https://www.youtube-nocookie.com/embed/') === 0;
     if (isDrive || isYt) {
       var pb = el('button', 'play', '\u25B6 Play'); pb.type = 'button';
@@ -1504,13 +1586,38 @@
         var fr = document.createElement('iframe');
         fr.className = 'recframe ' + (isYt ? 'yt' : 'dr'); fr.src = emb; fr.setAttribute('allow', 'autoplay; encrypted-media; fullscreen'); fr.setAttribute('allowfullscreen', ''); fr.setAttribute('title', 'Recording for ' + recNice(r.date));
         fr.setAttribute('referrerpolicy', 'no-referrer');
-        d.appendChild(fr); pb.textContent = '\u25A0 Stop'; pb.setAttribute('data-on', '1');
+        whole.appendChild(fr); pb.textContent = '\u25A0 Stop'; pb.setAttribute('data-on', '1');
       });
       bar.appendChild(pb);
     }
     if (okUrl) { var a = el('a', 'openl', (isDrive || isYt) ? 'Open in a new tab' : '\u25B6 Open recording'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; bar.appendChild(a); }
-    d.appendChild(bar);
+    whole.appendChild(bar);
+    if (!clips || !clips.length) {
+      d.appendChild(whole);
+      // Recent Thursdays whose clips are still being cut / checked (server v31+ only: it always sends a clips list)
+      if (clips && recRecent(r.date)) { d.appendChild(el('div', 'recsoon', 'Bhajan-by-bhajan clips coming soon')); }
+      return d;
+    }
+    var seg = el('div', 'recmode'), bw = el('button', '', 'Whole recording'), bb = el('button', '', 'Bhajan by bhajan (' + clips.length + ')');
+    bw.type = 'button'; bb.type = 'button'; seg.setAttribute('role', 'tablist');
+    seg.appendChild(bw); seg.appendChild(bb); d.appendChild(seg);
+    var list = el('ol', 'recclips');
+    clips.forEach(function (c, i) { list.appendChild(recClipRow(c, list, i)); });
+    function mode(m) {
+      bw.className = m === 'w' ? 'on' : ''; bb.className = m === 'b' ? 'on' : '';
+      bw.setAttribute('aria-selected', m === 'w' ? 'true' : 'false'); bb.setAttribute('aria-selected', m === 'b' ? 'true' : 'false');
+      whole.style.display = m === 'w' ? '' : 'none'; list.style.display = m === 'b' ? '' : 'none';
+      recStopAll();
+    }
+    bw.addEventListener('click', function () { mode('w'); });
+    bb.addEventListener('click', function () { mode('b'); });
+    d.appendChild(whole); d.appendChild(list);
+    mode('w');
     return d;
+  }
+  function recRecent(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); if (!m) { return false; }
+    return Date.now() - Date.UTC(+m[1], +m[2] - 1, +m[3]) < 15 * 24 * 3600 * 1000;
   }
   // The Recordings and This week tabs show what this phone saw last time straight away and quietly update when the server answers (the server is asked once a moment after the page opens, too).
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
