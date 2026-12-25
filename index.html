@@ -178,6 +178,9 @@
   .rclerr { color:#9b2118; font-size:13px; }
   .rclerr:empty { display:none; }
   .recsoon { color:var(--muted); font-size:13px; font-style:italic; margin-top:8px; }
+  #recSearch { margin-top:10px; }
+  .recfindn { color:var(--muted); font-size:14px; margin-top:10px; }
+  .rcldate { color:var(--saffron-dark); font-size:13px; margin-top:1px; }
   /* My bhajans + practice stars */
   .mbwho { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .mbwho .link { margin-top:0; white-space:nowrap; }
@@ -364,6 +367,7 @@
     <div class="card">
       <h2 class="rtitle" style="margin-top:0">Past recordings</h2>
       <div class="rmeta">Listen again to the bhajans from earlier Thursdays.</div>
+      <input id="recSearch" type="search" placeholder="Search by singer or bhajan..." autocomplete="off" aria-label="Search recordings by singer or bhajan" enterkeyhint="search">
       <div class="muted" id="recMsg">Loading...</div>
       <div id="recItems"></div>
     </div>
@@ -1537,12 +1541,13 @@
     }
     return next(0);
   }
-  function recClipRow(c, list, idx) {
+  function recClipRow(c, list, idx, dateText) {
     var row = el('li', 'rcl'), top = el('div', 'rcltop');
     top.appendChild(el('span', 'rclno', String(c.order || idx + 1)));
     var txt = el('div', 'rcltxt');
     txt.appendChild(el('div', 'rcltitle', c.title || 'Bhajan'));
     if (c.singer) { txt.appendChild(el('div', 'rclsinger', c.singer)); }
+    if (dateText) { txt.appendChild(el('div', 'rcldate', dateText)); }
     top.appendChild(txt);
     var btn = el('button', 'rclplay', '\u25B6'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play ' + (c.title || 'this bhajan'));
     top.appendChild(btn);
@@ -1628,14 +1633,55 @@
     return st.p;
   }
   var REC_KEY = 'bhajanRecsV1', WEEK_KEY = 'bhajanWeekV1', recSt = { p: null, r: null, at: 0 }, weekSt = { p: null, r: null, at: 0 }, recShown = '', weekShown = '';
+  // Recordings search: one box at the top. Typing finds approved bhajan clips across all Thursdays by bhajan title or singer
+  // (as shown: first name + surname initial), using the same spelling-tolerant matching as the lyric search (strip + phon).
+  // With the box empty the normal Thursday-by-Thursday view is shown.
+  var recLast = null, recSearching = false;
+  function recQuery() { var b = $('recSearch'); return b ? b.value.trim() : ''; }
+  function recClipMatch(q, c) {
+    var text = (c.title || '') + ' ' + (c.singer || '');
+    var toks = strip(q).split(' ').filter(Boolean);
+    if (!toks.length) { return false; }
+    var nall = strip(text), j, ok = true;
+    for (j = 0; j < toks.length; j++) { if (nall.indexOf(toks[j]) < 0) { ok = false; break; } }
+    if (ok) { return true; }
+    var ptoks = phon(q).split(' ').filter(Boolean), pall = phon(text), pns = pall.replace(/ /g, '');
+    ok = ptoks.length > 0;
+    for (j = 0; j < ptoks.length && ok; j++) { if (pall.indexOf(ptoks[j]) < 0 && !(ptoks[j].length >= 4 && pns.indexOf(ptoks[j]) >= 0)) { ok = false; } }
+    return ok;
+  }
+  function recSearchRender(items, q) {
+    var msg = $('recMsg'), box = $('recItems'), hits = [];
+    items.forEach(function (x) {
+      var clips = Array.isArray(x.clips) ? x.clips.filter(function (c) { return c && c.id; }) : [];
+      clips.forEach(function (c, i) { if (recClipMatch(q, c)) { hits.push([c, x.date, i]); } });
+    });
+    if (!hits.length) { msg.style.display = 'block'; emptyMsg(msg, '\uD83D\uDD0D', 'No bhajan recordings found for "' + q + '". Try another singer or bhajan name.'); return; }
+    msg.style.display = 'none';
+    box.appendChild(el('div', 'recfindn', hits.length + (hits.length === 1 ? ' bhajan recording found' : ' bhajan recordings found')));
+    var list = el('ol', 'recclips');
+    hits.forEach(function (h) { list.appendChild(recClipRow(h[0], list, h[2], recNice(h[1]))); });
+    box.appendChild(list);
+  }
   function recRender(r) {
-    var key = JSON.stringify(r); if (key === recShown) { return; } recShown = key;
-    var msg = $('recMsg'), box = $('recItems'); box.textContent = '';
+    recLast = r;
+    var q = recQuery();
+    var key = JSON.stringify(r) + '\n' + q; if (key === recShown) { return; } recShown = key;
+    var msg = $('recMsg'), box = $('recItems');
+    if (recSearching) { recStopAll(); }
+    box.textContent = '';
     var items = (r.items || []).filter(function (x) { return x && x.date; });
     if (!items.length) { msg.style.display = 'block'; emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); return; }
+    if (q && strip(q)) { recSearching = true; recSearchRender(items, q); return; }
+    recSearching = false;
     msg.style.display = 'none';
     items.forEach(function (x) { box.appendChild(recItem(x)); });
   }
+  (function () {
+    var b = $('recSearch'); if (!b) { return; }
+    b.addEventListener('input', function () { var r = recLast || recSt.r || (lsGet(REC_KEY) || {}).r; if (r) { recRender(r); } });
+    b.addEventListener('search', function () { var r = recLast || recSt.r || (lsGet(REC_KEY) || {}).r; if (r) { recRender(r); } });
+  })();
   function loadRecordings() {
     var msg = $('recMsg'), have = recSt.r || (lsGet(REC_KEY) || {}).r;
     if (have) { recRender(have); } else { msg.style.display = 'block'; msg.textContent = 'Loading...'; $('recItems').textContent = ''; }
