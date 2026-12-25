@@ -178,7 +178,9 @@
   .rclerr { color:#9b2118; font-size:13px; }
   .rclerr:empty { display:none; }
   .recsoon { color:var(--muted); font-size:13px; font-style:italic; margin-top:8px; }
-  #recSearch { margin-top:10px; }
+  .recsearches { display:flex; gap:8px; margin-top:10px; }
+  .recsearches input { flex:1 1 0; min-width:0; width:auto; margin:0; }
+  @media (max-width: 480px) { .recsearches { flex-direction:column; } }
   .recfindn { color:var(--muted); font-size:14px; margin-top:10px; }
   .rcldate { color:var(--saffron-dark); font-size:13px; margin-top:1px; }
   /* My bhajans + practice stars */
@@ -367,7 +369,10 @@
     <div class="card">
       <h2 class="rtitle" style="margin-top:0">Past recordings</h2>
       <div class="rmeta">Listen again to the bhajans from earlier Thursdays.</div>
-      <input id="recSearch" type="search" placeholder="Search by singer or bhajan..." autocomplete="off" aria-label="Search recordings by singer or bhajan" enterkeyhint="search">
+      <div class="recsearches">
+        <input id="recSearchBhajan" type="search" placeholder="Search bhajan" autocomplete="off" aria-label="Search bhajan" enterkeyhint="search">
+        <input id="recSearchSinger" type="search" placeholder="Search singer" autocomplete="off" aria-label="Search singer" enterkeyhint="search">
+      </div>
       <div class="muted" id="recMsg">Loading...</div>
       <div id="recItems"></div>
     </div>
@@ -1633,30 +1638,39 @@
     return st.p;
   }
   var REC_KEY = 'bhajanRecsV1', WEEK_KEY = 'bhajanWeekV1', recSt = { p: null, r: null, at: 0 }, weekSt = { p: null, r: null, at: 0 }, recShown = '', weekShown = '';
-  // Recordings search: one box at the top. Typing finds approved bhajan clips across all Thursdays by bhajan title or singer
-  // (as shown: first name + surname initial), using the same spelling-tolerant matching as the lyric search (strip + phon).
-  // With the box empty the normal Thursday-by-Thursday view is shown.
+  // Recordings search: two boxes at the top, "Search bhajan" (bhajan titles only) and "Search singer" (singer display names only,
+  // as shown: first name + surname initial). Either can be used alone; when both have text a clip must match both.
+  // Each typed word must match from the START of a word, after the same normalising as the lyric search (strip, then the
+  // spelling-tolerant phon), so "karan" finds Karan T but not Saicharan, and "shambo" still finds Shambho.
+  // With both boxes empty the normal Thursday-by-Thursday view is shown.
   var recLast = null, recSearching = false;
-  function recQuery() { var b = $('recSearch'); return b ? b.value.trim() : ''; }
-  function recClipMatch(q, c) {
-    var text = (c.title || '') + ' ' + (c.singer || '');
+  function recBoxVal(id) { var b = $(id); return b ? b.value.trim() : ''; }
+  function recWordStart(t, words) {
+    for (var i = 0; i < words.length; i++) { if (words[i].indexOf(t) === 0) { return true; } }
+    return false;
+  }
+  function recTextMatch(q, text) {
     var toks = strip(q).split(' ').filter(Boolean);
-    if (!toks.length) { return false; }
-    var nall = strip(text), j, ok = true;
-    for (j = 0; j < toks.length; j++) { if (nall.indexOf(toks[j]) < 0) { ok = false; break; } }
+    if (!toks.length) { return true; }   // this box is empty (or only punctuation): no condition from it
+    var words = strip(text).split(' ').filter(Boolean), j, ok = true;
+    for (j = 0; j < toks.length; j++) { if (!recWordStart(toks[j], words)) { ok = false; break; } }
     if (ok) { return true; }
-    var ptoks = phon(q).split(' ').filter(Boolean), pall = phon(text), pns = pall.replace(/ /g, '');
+    var ptoks = phon(q).split(' ').filter(Boolean), pwords = phon(text).split(' ').filter(Boolean);
     ok = ptoks.length > 0;
-    for (j = 0; j < ptoks.length && ok; j++) { if (pall.indexOf(ptoks[j]) < 0 && !(ptoks[j].length >= 4 && pns.indexOf(ptoks[j]) >= 0)) { ok = false; } }
+    // (a spelling key shrunk to one letter, e.g. "zzzz" -> "j", would match almost anything, so it is not used)
+    for (j = 0; j < ptoks.length && ok; j++) { if (ptoks[j].length < 2 || !recWordStart(ptoks[j], pwords)) { ok = false; } }
     return ok;
   }
-  function recSearchRender(items, q) {
+  function recSearchRender(items, qb, qs) {
     var msg = $('recMsg'), box = $('recItems'), hits = [];
     items.forEach(function (x) {
       var clips = Array.isArray(x.clips) ? x.clips.filter(function (c) { return c && c.id; }) : [];
-      clips.forEach(function (c, i) { if (recClipMatch(q, c)) { hits.push([c, x.date, i]); } });
+      clips.forEach(function (c, i) { if (recTextMatch(qb, c.title || '') && recTextMatch(qs, c.singer || '')) { hits.push([c, x.date, i]); } });
     });
-    if (!hits.length) { msg.style.display = 'block'; emptyMsg(msg, '\uD83D\uDD0D', 'No bhajan recordings found for "' + q + '". Try another singer or bhajan name.'); return; }
+    if (!hits.length) {
+      var what = qb && qs ? '"' + qb + '" by "' + qs + '"' : '"' + (qb || qs) + '"';
+      msg.style.display = 'block'; emptyMsg(msg, '\uD83D\uDD0D', 'No bhajan recordings found for ' + what + '. Try another bhajan or singer name.'); return;
+    }
     msg.style.display = 'none';
     box.appendChild(el('div', 'recfindn', hits.length + (hits.length === 1 ? ' bhajan recording found' : ' bhajan recordings found')));
     var list = el('ol', 'recclips');
@@ -1665,23 +1679,24 @@
   }
   function recRender(r) {
     recLast = r;
-    var q = recQuery();
-    var key = JSON.stringify(r) + '\n' + q; if (key === recShown) { return; } recShown = key;
+    var qb = recBoxVal('recSearchBhajan'), qs = recBoxVal('recSearchSinger');
+    var key = JSON.stringify(r) + '\n' + qb + '\n' + qs; if (key === recShown) { return; } recShown = key;
     var msg = $('recMsg'), box = $('recItems');
     if (recSearching) { recStopAll(); }
     box.textContent = '';
     var items = (r.items || []).filter(function (x) { return x && x.date; });
     if (!items.length) { msg.style.display = 'block'; emptyMsg(msg, '\uD83C\uDFA7', 'No past recordings yet. Please check back soon.'); return; }
-    if (q && strip(q)) { recSearching = true; recSearchRender(items, q); return; }
+    if (strip(qb) || strip(qs)) { recSearching = true; recSearchRender(items, qb, qs); return; }
     recSearching = false;
     msg.style.display = 'none';
     items.forEach(function (x) { box.appendChild(recItem(x)); });
   }
-  (function () {
-    var b = $('recSearch'); if (!b) { return; }
-    b.addEventListener('input', function () { var r = recLast || recSt.r || (lsGet(REC_KEY) || {}).r; if (r) { recRender(r); } });
-    b.addEventListener('search', function () { var r = recLast || recSt.r || (lsGet(REC_KEY) || {}).r; if (r) { recRender(r); } });
-  })();
+  ['recSearchBhajan', 'recSearchSinger'].forEach(function (id) {
+    var b = $(id); if (!b) { return; }
+    function again() { var r = recLast || recSt.r || (lsGet(REC_KEY) || {}).r; if (r) { recRender(r); } }
+    b.addEventListener('input', again);
+    b.addEventListener('search', again);
+  });
   function loadRecordings() {
     var msg = $('recMsg'), have = recSt.r || (lsGet(REC_KEY) || {}).r;
     if (have) { recRender(have); } else { msg.style.display = 'block'; msg.textContent = 'Loading...'; $('recItems').textContent = ''; }
