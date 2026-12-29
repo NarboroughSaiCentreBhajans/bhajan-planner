@@ -1146,10 +1146,10 @@ function printHtml(l, withLyrics) {
   var rows = plainItems(l).map(function (it, i) {
     var b = S.bh[it.bhajanId] || {};
     return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(it.title) + '</b>' + (it.notes ? '<br><i>' + esc(it.notes) + '</i>' : '') +
-      (withLyrics && lyOf(b, it.bhajanId) ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(lyOf(b, it.bhajanId)) + '</div>' : '') + '</td><td>' + esc(b.deity || '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
-  }).join('') + (function () { var sw = swamiOf(l); return sw ? '<tr><td>★</td><td colspan="4"><b>' + esc(sw.title) + '</b> <i>(Swami\'s bhajan, end of session)</i></td></tr>' : ''; })();
+      (withLyrics && lyOf(b, it.bhajanId) ? '<div style="white-space:pre-wrap;margin-top:4px">' + esc(lyOf(b, it.bhajanId)) + '</div>' : '') + '</td><td>' + esc(it.singer || '') + '</td><td>' + esc(it.shruthi || '') + '</td></tr>';
+  }).join('') + (function () { var sw = swamiOf(l); return sw ? '<tr><td>★</td><td colspan="3"><b>' + esc(sw.title) + '</b> <i>(Swami\'s bhajan, end of session)</i></td></tr>' : ''; })();
   return '<div class="printable"><h1>' + esc(l.name || 'Bhajan list') + '</h1><div>' + esc(fmtD(l.date)) + '</div>' + (l.notes ? '<div><i>' + esc(l.notes) + '</i></div>' : '') +
-    '<table class="pl"><tr><th>#</th><th>Bhajan</th><th>Deity</th><th>Lead singer</th><th>Shruthi</th></tr>' + rows + '</table></div>';
+    '<table class="pl"><tr><th>#</th><th>Bhajan</th><th>Lead singer</th><th>Shruthi</th></tr>' + rows + '</table></div>';
 }
 function openPrint(l, withLyrics) {
   if (withLyrics && lazyText()) {
